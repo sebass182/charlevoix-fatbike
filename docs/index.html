@@ -25,12 +25,9 @@ label{display:flex;align-items:center;gap:8px;margin-top:8px}
 input[type=range]{flex:1}
 .item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-bottom:4px}
 .item span:nth-child(2){flex:1}
-.dot{width:10px;height:10px;border-radius:50%;flex:none}
 .note{color:#a9bcc0;font-size:12px;margin-top:8px}
 .warn{border-left:3px solid #ffb020;padding-left:8px}
-.seg{font:600 11px system-ui;color:#0d1518;border-radius:10px;padding:1px 7px;cursor:pointer;border:1px solid #0d1518}
 body.drawing .maplibregl-canvas{cursor:crosshair}
-body.drawing .seg{pointer-events:none}
 #tides div{display:flex;justify-content:space-between}
 @media(max-width:600px){#panel{width:auto;right:12px;top:auto;max-height:55vh}}
 </style>
@@ -57,7 +54,6 @@ body.drawing .seg{pointer-events:none}
     <option value="49059">Archive 2026</option>
   </select></label>
   <button id="top" style="width:100%;margin-top:6px">Vue de dessus</button>
-  <label>Plages <input type="range" id="op" min="0" max="1" step="0.05" value="0.15"></label>
   <label><input type="checkbox" id="ex" checked> Relief accentué</label>
 
   <h2>Mes rides</h2>
@@ -77,11 +73,7 @@ body.drawing .seg{pointer-events:none}
   </select>
   <div id="tides" class="note">Chargement…</div>
 
-  <h2>Secteurs de plage continus</h2>
-  <div id="segs"></div>
-
-  <p class="note">Les couleurs des secteurs disparaissent quand tu zoomes, pour voir le vrai sol.</p>
-  <p class="note warn">Zoome sur « Basse nette » pour juger le sol. Ces photos viennent des archives Esri ; leur date et leur marée exactes varient, alors essaie une autre « Photo » si un secteur est sous l’eau. Les secteurs sont détectés par satellite (pixels de 10 m, prises du 18 sept. 2024 et du 29 août 2024). Ça ne dit pas si le sol est roulable : vase, blocs, herbiers, ruisseaux et caps sont à vérifier sur place. En hiver, la glace sur l'estran change tout. Vérifie la marée avant chaque sortie.</p>
+  <p class="note warn">Zoome sur « Basse nette » pour juger le sol. Ces photos viennent des archives Esri ; leur date et leur marée exactes varient, alors essaie une autre « Photo » si un secteur est sous l’eau. La photo ne dit pas si le sol est roulable : vase, blocs, herbiers, ruisseaux et caps sont à vérifier sur place. En hiver, la glace sur l'estran change tout. Vérifie la marée avant chaque sortie.</p>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -104,7 +96,6 @@ const map = new maplibregl.Map({
       'net-simeon': wayback(20443, [-69.92, 47.80, -69.83, 47.87]),
       basse: { ...raster('basse', 'webp', 14), attribution: 'Contient des données Copernicus Sentinel 2024' },
       haute: raster('haute', 'webp', 14),
-      estran: raster('estran', 'png', 14),
       dem, rides: { type: 'geojson', data: empty }, draft: { type: 'geojson', data: empty }
     },
     layers: [
@@ -112,7 +103,6 @@ const map = new maplibregl.Map({
       ...NET.map(id => ({ id, type: 'raster', source: id, minzoom: id === 'net' ? 0 : 13.5 })),
       { id: 'basse', type: 'raster', source: 'basse', layout: { visibility: 'none' } },
       { id: 'haute', type: 'raster', source: 'haute', layout: { visibility: 'none' } },
-      { id: 'estran', type: 'raster', source: 'estran', maxzoom: 15, paint: { 'raster-opacity': 0.15 } },
       { id: 'rides-bg', type: 'line', source: 'rides', paint: { 'line-color': '#000', 'line-width': 7 } },
       { id: 'rides', type: 'line', source: 'rides', paint: { 'line-color': '#fff', 'line-width': 3.5 } },
       { id: 'draft', type: 'line', source: 'draft', paint: { 'line-color': '#ff5a36', 'line-width': 4 } },
@@ -144,25 +134,9 @@ $('#views').onclick = e => {
 $('#prise').onchange = showImage;
 $('#top').onclick = () => map.easeTo({ pitch: map.getPitch() > 5 ? 0 : 60 });
 map.on('pitchend', () => $('#top').textContent = map.getPitch() > 5 ? 'Vue de dessus' : 'Vue 3D');
-$('#op').oninput = e => map.setPaintProperty('estran', 'raster-opacity', +e.target.value);
 $('#ex').onchange = e => map.setTerrain({ source: 'dem', exaggeration: e.target.checked ? 1.6 : 1 });
 $('#toggle').onclick = () => $('#panel').classList.toggle('closed');
 const pad = () => innerWidth > 600 ? { left: 330, top: 40, right: 40, bottom: 40 } : 30;
-
-// ---------- secteurs ----------
-fetch('segments.json').then(r => r.json()).then(fc => {
-  for (const { properties: p, geometry: g } of fc.features) {
-    const go = () => { const [a, b, c, d] = p.bbox; map.fitBounds([[a, b], [c, d]], { padding: pad(), pitch: 55, bearing: -40, maxZoom: 14 }); };
-    const el = document.createElement('div');
-    el.className = 'seg'; el.style.background = p.color; el.textContent = p.n; el.onclick = go;
-    new maplibregl.Marker({ element: el }).setLngLat(g.coordinates).addTo(map);
-    const b = document.createElement('button');
-    b.className = 'item';
-    b.innerHTML = `<span class="dot" style="background:${p.color}"></span><span>Secteur ${p.n}</span><span>${p.km.toLocaleString('fr-CA')} km</span>`;
-    b.onclick = go;
-    $('#segs').append(b);
-  }
-});
 
 // ---------- rides ----------
 const KEY = 'charlevoix-rides';

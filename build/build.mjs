@@ -1,4 +1,4 @@
-// Construit les tuiles : image à marée basse, image à marée haute, estran par secteur continu.
+// Construit les tuiles : image à marée basse et image à marée haute.
 import fs from 'fs';
 import { fromUrl } from 'geotiff';
 import proj4 from 'proj4';
@@ -16,9 +16,6 @@ proj4.defs('U19', '+proj=utm +zone=19 +datum=WGS84');
 const toU = proj4('WGS84', 'U19');
 
 const BBOX = [-70.65, 47.26, -69.68, 48.15];
-// Milieu du fleuve : on garde seulement la rive nord et l'île aux Coudres.
-const MID = [[-70.65, 47.15], [-70.45, 47.27], [-70.30, 47.355], [-70.10, 47.45], [-69.95, 47.575], [-69.84, 47.70], [-69.74, 47.90], [-69.64, 48.16]];
-
 const corners = [];
 for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++)
   corners.push(toU.forward([BBOX[0] + (BBOX[2] - BBOX[0]) * i / 10, BBOX[1] + (BBOX[3] - BBOX[1]) * j / 10]));
@@ -52,28 +49,14 @@ async function mosaic(scene, band, channels, Type) {
 
 const lowRGB = await mosaic(LOW, 'TCI', 3, Uint8Array);
 const highRGB = await mosaic(HIGH, 'TCI', 3, Uint8Array);
-const gL = await mosaic(LOW, 'B03', 1, Uint16Array);
-const nL = await mosaic(LOW, 'B08', 1, Uint16Array);
 const gH = await mosaic(HIGH, 'B03', 1, Uint16Array);
 const nH = await mosaic(HIGH, 'B08', 1, Uint16Array);
 
-// Masque rive nord
-const midU = MID.map(p => toU.forward(p));
-const limitX = new Float64Array(H).fill(Infinity);
-for (let r = 0; r < H; r++) {
-  const y = y1 - (r + 0.5) * 10;
-  for (let i = 1; i < midU.length; i++) {
-    const [ax, ay] = midU[i - 1], [bx, by] = midU[i];
-    if (y >= ay && y <= by) limitX[r] = ax + (bx - ax) * (y - ay) / (by - ay);
-  }
-}
-
 const N = W * H;
-const waterH = new Uint8Array(N), waterL = new Uint8Array(N);
+const waterH = new Uint8Array(N);
 for (let i = 0; i < N; i++) {
   // NDWI : eau si le vert domine l'infrarouge
   if (gH[i] && (gH[i] - nH[i]) / (gH[i] + nH[i]) > 0.0) waterH[i] = 1;
-  if (gL[i] && (gL[i] - nL[i]) / (gL[i] + nL[i]) > 0.05) waterL[i] = 1;
 }
 
 const stack = new Int32Array(N);
@@ -98,50 +81,7 @@ const wl = new Int32Array(N);
 let river = 0, best = 0, id = 0;
 for (let i = 0; i < N; i++) if (waterH[i] && !wl[i]) { const n = flood(waterH, wl, i, ++id).length; if (n > best) { best = n; river = id; } }
 
-const estran = new Uint8Array(N);
-for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-  const i = r * W + c;
-  if (wl[i] === river && !waterL[i] && gL[i] && x0 + (c + 0.5) * 10 < limitX[r]) estran[i] = 1;
-}
-
-// Secteurs continus : trous de moins de ~30 m tolérés
-const grown = new Uint8Array(N);
-for (let r = 2; r < H - 2; r++) for (let c = 2; c < W - 2; c++) if (estran[r * W + c])
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) grown[(r + dr) * W + c + dc] = 1;
-const gl = new Int32Array(N);
-const comps = [];
-id = 0;
-for (let i = 0; i < N; i++) if (grown[i] && !gl[i]) {
-  const cells = flood(grown, gl, i, ++id).filter(j => estran[j]);
-  comps.push({ id, cells });
-}
-const far = (cells, from) => {
-  let b = from, bd = -1;
-  for (const j of cells) { const d = (j % W - from % W) ** 2 + (((j / W) | 0) - ((from / W) | 0)) ** 2; if (d > bd) { bd = d; b = j; } }
-  return [b, Math.sqrt(bd) * 10];
-};
-const toLL = j => toU.inverse([x0 + (j % W + 0.5) * 10, y1 - (((j / W) | 0) + 0.5) * 10]);
-const segs = comps.map(s => {
-  const [a] = far(s.cells, s.cells[0]); const [, len] = far(s.cells, a);
-  return { ...s, len, ha: s.cells.length / 100 };
-}).filter(s => s.ha >= 1 && s.len >= 250).sort((a, b) => b.len - a.len);
-
-const PAL = [[255, 214, 10], [255, 69, 58], [48, 209, 88], [255, 55, 200], [255, 149, 0], [0, 230, 255], [191, 90, 242], [190, 255, 60]];
-const color = new Uint8Array(N); // 0 = rien
-const features = segs.map((s, k) => {
-  const ci = k % PAL.length;
-  for (const j of s.cells) color[j] = ci + 1;
-  const mx = s.cells.reduce((a, j) => a + j % W, 0) / s.cells.length, my = s.cells.reduce((a, j) => a + ((j / W) | 0), 0) / s.cells.length;
-  let anchor = s.cells[0], bd = Infinity;
-  for (const j of s.cells) { const d = (j % W - mx) ** 2 + (((j / W) | 0) - my) ** 2; if (d < bd) { bd = d; anchor = j; } }
-  const lons = [], lats = [];
-  const bb = [180, 90, -180, -90];
-  for (const j of s.cells) { const [lo, la] = toLL(j); bb[0] = Math.min(bb[0], lo); bb[1] = Math.min(bb[1], la); bb[2] = Math.max(bb[2], lo); bb[3] = Math.max(bb[3], la); }
-  return { type: 'Feature', geometry: { type: 'Point', coordinates: toLL(anchor) }, properties: { n: k + 1, km: +(s.len / 1000).toFixed(1), ha: Math.round(s.ha), color: `rgb(${PAL[ci]})`, bbox: bb } };
-});
 fs.mkdirSync('../docs', { recursive: true });
-fs.writeFileSync('../docs/segments.json', JSON.stringify({ type: 'FeatureCollection', features }));
-console.log('secteurs', features.length, features.slice(0, 12).map(f => f.properties.km));
 
 // Images satellite gardées seulement près de la côte (< 400 m du fleuve), le reste montre la HD
 {
@@ -206,15 +146,3 @@ const rgb = src => (sx, sy, step, buf, o) => {
 };
 await tiles('basse', 14, rgb(lowRGB), 'webp');
 await tiles('haute', 14, rgb(highRGB), 'webp');
-await tiles('estran', 14, (sx, sy, step, buf, o) => {
-  let k = color[(sy | 0) * W + (sx | 0)];
-  if (!k && step > 1) {
-    const h = Math.min(8, step >> 1);
-    for (let dy = -h; dy <= h && !k; dy += 2) for (let dx = -h; dx <= h && !k; dx += 2) {
-      const x = (sx + dx) | 0, y = (sy + dy) | 0;
-      if (x >= 0 && y >= 0 && x < W && y < H) k = color[y * W + x];
-    }
-  }
-  if (!k) return false;
-  const p = PAL[k - 1]; buf[o] = p[0]; buf[o + 1] = p[1]; buf[o + 2] = p[2]; buf[o + 3] = 255; return true;
-}, 'png');
