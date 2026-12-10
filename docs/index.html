@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charlevoix à marée basse — rides de fat bike</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.4 system-ui,sans-serif;background:#0d1518;color:#e8eff0;height:100vh;overflow:hidden}
+#map{position:absolute;inset:0}
+[hidden]{display:none!important}
+#panel{position:absolute;top:12px;left:12px;bottom:12px;width:310px;overflow:auto;background:rgba(13,21,24,.93);border-radius:12px;padding:14px;z-index:2}
+#panel.closed{bottom:auto}#panel.closed>*:not(header){display:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:16px}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8fa6ab;margin:16px 0 6px}
+button{font:inherit;color:inherit;background:#203035;border:1px solid #33484e;border-radius:7px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:#6d8d95}button:disabled{opacity:.4;cursor:default}
+button.on{background:#e8eff0;color:#0d1518}
+button.main{background:#ff5a36;border-color:#ff5a36;color:#fff;font-weight:600;width:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>button{flex:1}
+label{display:flex;align-items:center;gap:8px;margin-top:8px}
+input[type=range]{flex:1}
+.item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-bottom:4px}
+.item span:nth-child(2){flex:1}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.note{color:#a9bcc0;font-size:12px;margin-top:8px}
+.warn{border-left:3px solid #ffb020;padding-left:8px}
+.seg{font:600 11px system-ui;color:#0d1518;border-radius:10px;padding:1px 7px;cursor:pointer;border:1px solid #0d1518}
+body.drawing .maplibregl-canvas{cursor:crosshair}
+body.drawing .seg{pointer-events:none}
+#tides div{display:flex;justify-content:space-between}
+@media(max-width:600px){#panel{width:auto;right:12px;top:auto;max-height:55vh}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <header><h1>Charlevoix à marée basse</h1><button id="toggle" aria-label="Réduire le panneau">–</button></header>
+
+  <h2>Image</h2>
+  <div class="row" id="views">
+    <button data-v="net" class="on">Basse nette</button>
+    <button data-v="basse">Satellite 0,6 m</button>
+    <button data-v="haute">Marée haute</button>
+  </div>
+  <label>Photo <select id="prise" style="flex:1;min-width:0;padding:5px;background:#203035;color:inherit;border:1px solid #33484e;border-radius:7px">
+    <option value="auto">Meilleure marée basse</option>
+    <option value="37890">Archive 2023</option>
+    <option value="5314">Archive 2022</option>
+    <option value="8249">Archive 2018</option>
+    <option value="4073">Archive 2017</option>
+    <option value="20443">Archive 2016</option>
+    <option value="10">Archive 2014 (voilée)</option>
+    <option value="49059">Archive 2026</option>
+  </select></label>
+  <button id="top" style="width:100%;margin-top:6px">Vue de dessus</button>
+  <label>Plages <input type="range" id="op" min="0" max="1" step="0.05" value="0.15"></label>
+  <label><input type="checkbox" id="ex" checked> Relief accentué</label>
+
+  <h2>Mes rides</h2>
+  <button class="main" id="draw">Tracer une ride</button>
+  <div class="row" id="drawbar" hidden style="margin-top:6px"><button id="undo">Annuler le point</button><button id="cancel">Abandonner</button></div>
+  <div class="note" id="live"></div>
+  <div id="rides" style="margin-top:8px"></div>
+  <div class="row"><button id="gpx">Exporter GPX</button><button id="imp">Importer GPX</button></div>
+  <input type="file" id="file" accept=".gpx" multiple hidden>
+
+  <h2>Prochaines marées basses</h2>
+  <select id="station" style="width:100%;padding:5px;background:#203035;color:inherit;border:1px solid #33484e;border-radius:7px">
+    <option value="5cebf1de3d0f4a073c4bbaaa">Saint-Joseph-de-la-Rive</option>
+    <option value="5cebf1de3d0f4a073c4bba8f">Pointe-au-Pic (La Malbaie)</option>
+    <option value="5cebf1df3d0f4a073c4bbc09">Saint-Siméon</option>
+    <option value="5cebf1e43d0f4a073c4bc427">Baie-Sainte-Catherine</option>
+  </select>
+  <div id="tides" class="note">Chargement…</div>
+
+  <h2>Secteurs de plage continus</h2>
+  <div id="segs"></div>
+
+  <p class="note">Les couleurs des secteurs disparaissent quand tu zoomes, pour voir le vrai sol.</p>
+  <p class="note warn">Zoome sur « Basse nette » pour juger le sol. Ces photos viennent des archives Esri ; leur date et leur marée exactes varient, alors essaie une autre « Photo » si un secteur est sous l’eau. Les secteurs sont détectés par satellite (pixels de 10 m, prises du 18 sept. 2024 et du 29 août 2024). Ça ne dit pas si le sol est roulable : vase, blocs, herbiers, ruisseaux et caps sont à vérifier sur place. En hiver, la glace sur l'estran change tout. Vérifie la marée avant chaque sortie.</p>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const BOUNDS = [-70.65, 47.26, -69.68, 48.15];
+const raster = (name, ext, maxzoom) => ({ type: 'raster', tiles: [new URL('.', location.href).href + `tiles/${name}/{z}/{x}/{y}.${ext}`], tileSize: 256, minzoom: 9, maxzoom, bounds: BOUNDS });
+const dem = { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relief : Mapzen / AWS' };
+const wayback = (id, bounds) => ({ type: 'raster', tiles: [`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${id}/{z}/{y}/{x}`], tileSize: 256, maxzoom: 18, bounds, attribution: 'Photos : Esri World Imagery Wayback, Maxar, MRC de Charlevoix' });
+const NET = ['net', 'net-riviere', 'net-oies', 'net-simeon'];
+const empty = { type: 'FeatureCollection', features: [] };
+const map = new maplibregl.Map({
+  container: 'map', center: [-70.33, 47.45], zoom: 11.2, pitch: 62, bearing: -40, maxPitch: 78, maxZoom: 19.5,
+  style: {
+    version: 8,
+    sources: {
+      hd: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 18, attribution: 'HD : Esri, Maxar' },
+      net: wayback(37890, BOUNDS),
+      // secteurs où l'archive 2023 est à marée haute
+      'net-riviere': wayback(10, [-70.62, 47.26, -70.50, 47.36]),
+      'net-oies': wayback(8249, [-70.27, 47.465, -70.19, 47.515]),
+      'net-simeon': wayback(20443, [-69.92, 47.80, -69.83, 47.87]),
+      basse: { ...raster('basse', 'webp', 14), attribution: 'Contient des données Copernicus Sentinel 2024' },
+      haute: raster('haute', 'webp', 14),
+      estran: raster('estran', 'png', 14),
+      dem, rides: { type: 'geojson', data: empty }, draft: { type: 'geojson', data: empty }
+    },
+    layers: [
+      { id: 'hd', type: 'raster', source: 'hd' },
+      ...NET.map(id => ({ id, type: 'raster', source: id })),
+      { id: 'basse', type: 'raster', source: 'basse', layout: { visibility: 'none' } },
+      { id: 'haute', type: 'raster', source: 'haute', layout: { visibility: 'none' } },
+      { id: 'estran', type: 'raster', source: 'estran', maxzoom: 15, paint: { 'raster-opacity': 0.15 } },
+      { id: 'rides-bg', type: 'line', source: 'rides', paint: { 'line-color': '#000', 'line-width': 7 } },
+      { id: 'rides', type: 'line', source: 'rides', paint: { 'line-color': '#fff', 'line-width': 3.5 } },
+      { id: 'draft', type: 'line', source: 'draft', paint: { 'line-color': '#ff5a36', 'line-width': 4 } },
+      { id: 'draft-pts', type: 'circle', source: 'draft', filter: ['==', '$type', 'Point'], paint: { 'circle-color': '#fff', 'circle-radius': 4, 'circle-stroke-color': '#ff5a36', 'circle-stroke-width': 2 } }
+    ],
+    terrain: { source: 'dem', exaggeration: 1.6 },
+    sky: { 'sky-color': '#7fb0c9', 'horizon-color': '#dce8ea', 'fog-color': '#c9d8da', 'fog-ground-blend': 0.8 }
+  }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
+
+// ---------- image ----------
+let view = 'net';
+function showImage() {
+  const set = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  const prise = $('#prise').value;
+  map.getSource('net').setTiles(wayback(prise === 'auto' ? 37890 : prise, BOUNDS).tiles);
+  set('net', view === 'net');
+  for (const id of NET.slice(1)) set(id, view === 'net' && prise === 'auto');
+  set('basse', view === 'basse'); set('haute', view === 'haute');
+  $('#prise').disabled = view !== 'net';
+}
+$('#views').onclick = e => {
+  const v = e.target.dataset.v; if (!v) return;
+  for (const b of $('#views').children) b.classList.toggle('on', b === e.target);
+  view = v; showImage();
+};
+$('#prise').onchange = showImage;
+$('#top').onclick = () => map.easeTo({ pitch: map.getPitch() > 5 ? 0 : 60 });
+map.on('pitchend', () => $('#top').textContent = map.getPitch() > 5 ? 'Vue de dessus' : 'Vue 3D');
+$('#op').oninput = e => map.setPaintProperty('estran', 'raster-opacity', +e.target.value);
+$('#ex').onchange = e => map.setTerrain({ source: 'dem', exaggeration: e.target.checked ? 1.6 : 1 });
+$('#toggle').onclick = () => $('#panel').classList.toggle('closed');
+const pad = () => innerWidth > 600 ? { left: 330, top: 40, right: 40, bottom: 40 } : 30;
+
+// ---------- secteurs ----------
+fetch('segments.json').then(r => r.json()).then(fc => {
+  for (const { properties: p, geometry: g } of fc.features) {
+    const go = () => { const [a, b, c, d] = p.bbox; map.fitBounds([[a, b], [c, d]], { padding: pad(), pitch: 55, bearing: -40, maxZoom: 14 }); };
+    const el = document.createElement('div');
+    el.className = 'seg'; el.style.background = p.color; el.textContent = p.n; el.onclick = go;
+    new maplibregl.Marker({ element: el }).setLngLat(g.coordinates).addTo(map);
+    const b = document.createElement('button');
+    b.className = 'item';
+    b.innerHTML = `<span class="dot" style="background:${p.color}"></span><span>Secteur ${p.n}</span><span>${p.km.toLocaleString('fr-CA')} km</span>`;
+    b.onclick = go;
+    $('#segs').append(b);
+  }
+});
+
+// ---------- rides ----------
+const KEY = 'charlevoix-rides';
+let rides = [];
+try { rides = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+let draft = null;
+const km = pts => pts.reduce((s, p, i) => i ? s + new maplibregl.LngLat(...p).distanceTo(new maplibregl.LngLat(...pts[i - 1])) : 0, 0) / 1000;
+const fmt = n => n.toLocaleString('fr-CA', { maximumFractionDigits: 1 }) + ' km';
+const line = (c, props = {}) => ({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: c } });
+
+function render() {
+  map.getSource('rides').setData({ type: 'FeatureCollection', features: rides.map(r => line(r.pts)) });
+  $('#rides').replaceChildren(...rides.map((r, i) => {
+    const row = document.createElement('div'); row.className = 'row'; row.style.marginBottom = '4px';
+    const b = document.createElement('button'); b.textContent = `${r.name} — ${fmt(km(r.pts))}`; b.style.textAlign = 'left';
+    b.onclick = () => { const bb = r.pts.reduce((x, p) => x.extend(p), new maplibregl.LngLatBounds(r.pts[0], r.pts[0])); map.fitBounds(bb, { padding: pad(), pitch: 55, maxZoom: 15 }); };
+    const x = document.createElement('button'); x.textContent = '×'; x.style.flex = '0'; x.title = 'Supprimer';
+    x.onclick = () => { if (confirm(`Supprimer « ${r.name} » ?`)) { rides.splice(i, 1); save(); } };
+    row.append(b, x); return row;
+  }));
+  $('#gpx').disabled = !rides.length;
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(rides)); render(); }
+function renderDraft() {
+  const pts = draft || [];
+  map.getSource('draft').setData({ type: 'FeatureCollection', features: [...(pts.length > 1 ? [line(pts)] : []), ...pts.map(p => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } }))] });
+  document.body.classList.toggle('drawing', !!draft);
+  $('#drawbar').hidden = !draft;
+  $('#draw').textContent = draft ? 'Terminer et enregistrer' : 'Tracer une ride';
+  $('#live').textContent = draft ? (pts.length ? `${fmt(km(pts))} · ${pts.length} points` : 'Clique sur la plage pour placer des points.') : '';
+}
+$('#draw').onclick = () => {
+  if (!draft) draft = [];
+  else {
+    if (draft.length > 1) {
+      const name = prompt('Nom de la ride', `Ride ${rides.length + 1}`);
+      if (name === null) return;
+      rides.push({ name: name.trim() || `Ride ${rides.length + 1}`, pts: draft }); save();
+    }
+    draft = null;
+  }
+  renderDraft();
+};
+$('#undo').onclick = () => { draft.pop(); renderDraft(); };
+$('#cancel').onclick = () => { draft = null; renderDraft(); };
+map.on('click', e => { if (draft) { draft.push([+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)]); renderDraft(); } });
+map.on('load', render);
+
+const esc = s => s.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+$('#gpx').onclick = () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="charlevoix-fatbike" xmlns="http://www.topografix.com/GPX/1/1">\n` +
+    rides.map(r => `<trk><name>${esc(r.name)}</name><trkseg>${r.pts.map(p => `<trkpt lat="${p[1]}" lon="${p[0]}"/>`).join('')}</trkseg></trk>`).join('\n') + '\n</gpx>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([xml], { type: 'application/gpx+xml' })); a.download = 'rides-charlevoix.gpx'; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('#imp').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  for (const f of e.target.files) {
+    const doc = new DOMParser().parseFromString(await f.text(), 'application/xml');
+    for (const t of doc.querySelectorAll('trk,rte')) {
+      const pts = [...t.querySelectorAll('trkpt,rtept')].map(p => [+p.getAttribute('lon'), +p.getAttribute('lat')]);
+      if (pts.length > 1) rides.push({ name: t.querySelector('name')?.textContent || f.name.replace(/\.gpx$/i, ''), pts });
+    }
+  }
+  e.target.value = ''; save();
+};
+
+// ---------- marées (Service hydrographique du Canada) ----------
+async function tides() {
+  const box = $('#tides'); box.textContent = 'Chargement…';
+  try {
+    const iso = d => d.toISOString().slice(0, 19) + 'Z', now = new Date();
+    const r = await fetch(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${$('#station').value}/data?time-series-code=wlp-hilo&from=${iso(now)}&to=${iso(new Date(+now + 6 * 864e5))}`);
+    if (!r.ok) throw 0;
+    const d = (await r.json()).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+    const lows = d.filter((x, i) => { const o = d[i + 1] || d[i - 1]; return o && x.value < o.value; });
+    // heures de clarté approximatives seulement
+    const day = lows.filter(x => { const h = new Date(x.eventDate).getHours(); return h >= 7 && h <= 17; }).slice(0, 5);
+    box.innerHTML = day.map(x => `<div><span>${new Date(x.eventDate).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><span>${x.value.toFixed(1)} m</span></div>`).join('') || 'Aucune basse mer de jour trouvée.';
+  } catch { box.textContent = 'Marées indisponibles pour le moment.'; }
+}
+$('#station').onchange = tides; tides();
+</script>
+</body>
+</html>
