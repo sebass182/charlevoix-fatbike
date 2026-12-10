@@ -109,7 +109,7 @@ const map = new maplibregl.Map({
     },
     layers: [
       { id: 'hd', type: 'raster', source: 'hd' },
-      ...NET.map(id => ({ id, type: 'raster', source: id })),
+      ...NET.map(id => ({ id, type: 'raster', source: id, minzoom: id === 'net' ? 0 : 13.5 })),
       { id: 'basse', type: 'raster', source: 'basse', layout: { visibility: 'none' } },
       { id: 'haute', type: 'raster', source: 'haute', layout: { visibility: 'none' } },
       { id: 'estran', type: 'raster', source: 'estran', maxzoom: 15, paint: { 'raster-opacity': 0.15 } },
