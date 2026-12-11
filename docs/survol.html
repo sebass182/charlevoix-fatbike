@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Charlevoix à marée basse — en fat bike, de Baie-Saint-Paul à Baie-Sainte-Catherine</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
@@ -13,56 +13,72 @@
 <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--or:#f2c14e;--nuit:#0a1020;--sel:#f3eee4;--serif:Fraunces,Georgia,serif;--cond:'Barlow Condensed',sans-serif}
+:root{--noir:#000;--blanc:#f5f5f7;--gris:#a1a1a6;--orange:#ff9f45;--degrade:linear-gradient(95deg,#ffd479,#ff8a5c 45%,#e56bb0 80%,#9a8cff)}
 html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
-body{font:400 17px/1.55 Barlow,system-ui,sans-serif;background:var(--nuit);color:var(--sel);overflow-x:hidden}
+body{font:400 17px/1.47 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;letter-spacing:-.012em;background:var(--noir);color:var(--blanc);overflow-x:hidden;-webkit-font-smoothing:antialiased}
 .plein{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh}
-#map .maplibregl-canvas{filter:saturate(.9) brightness(.92) contrast(1.05)}
+#map .maplibregl-canvas{filter:saturate(.95) brightness(.9) contrast(1.06)}
 .voile{pointer-events:none;z-index:1}
-#teinte{background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(8,14,34,.65) 100%),linear-gradient(rgba(10,18,44,.35),transparent 30%,transparent 55%,rgba(8,12,28,.88))}
-#sombre{background:rgba(9,15,34,.5);opacity:0}
+#teinte{background:linear-gradient(rgba(0,0,0,.55),transparent 28%,transparent 62%,rgba(0,0,0,.75))}
+#sombre{background:#000;opacity:0}
 .maplibregl-marker{z-index:2}
-.repere{display:flex;align-items:center;gap:12px;flex-direction:row-reverse;background:none;border:0;color:var(--sel);cursor:pointer;font:500 16px var(--cond);text-transform:uppercase;letter-spacing:.14em;white-space:nowrap;text-shadow:0 1px 10px #000}
-.repere>*{opacity:var(--o,0)}
-.repere i{width:11px;height:11px;border:1.5px solid var(--or);transform:rotate(45deg)}
-.repere.actif i{background:var(--or);box-shadow:0 0 0 7px rgba(242,193,78,.18)}
+.repere{display:flex;align-items:center;gap:9px;background:rgba(30,30,32,.62);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.12);border-radius:99px;padding:7px 14px 7px 11px;color:var(--blanc);cursor:pointer;font:500 13px inherit;font-family:inherit;white-space:nowrap}
+.repere{opacity:var(--o,0)!important}
+.repere i{width:8px;height:8px;border-radius:50%;background:var(--orange)}
 .arret{z-index:3;visibility:hidden;pointer-events:none}
-.titre{position:absolute;left:clamp(20px,7vw,120px);right:20px;bottom:clamp(110px,18vh,200px);max-width:900px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
-.titre h2{font:italic 300 clamp(46px,8.4vw,132px)/.98 var(--serif);letter-spacing:-.02em;text-wrap:balance}
-.mot{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .08em .12em 0;margin-bottom:-.06em}
-.mot>span{display:inline-block}
-.titre p{margin-top:18px;max-width:34ch;font-size:clamp(17px,1.7vw,22px)}
-.scene{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--nuit);overflow:hidden}
-.vue{position:relative;overflow:hidden}
-.vue img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;will-change:transform}
-.scene::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,12,28,.4),transparent 22%,transparent 62%,rgba(8,12,28,.8))}
-.cartel{position:absolute;z-index:1;left:clamp(20px,4vw,64px);right:20px;bottom:clamp(72px,11vh,110px);text-shadow:0 2px 18px rgba(0,0,0,.7)}
-.cartel b{display:block;font:italic 300 clamp(30px,4vw,60px)/1.05 var(--serif)}
-.cartel span{font:500 14px var(--cond);text-transform:uppercase;letter-spacing:.2em;color:var(--or)}
-#hero{z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:none;text-shadow:0 2px 40px rgba(0,0,0,.65)}
-#hero h1{font:300 clamp(62px,15vw,230px)/.9 var(--serif);letter-spacing:-.035em}
-#hero em{display:block;font:italic 300 clamp(24px,3.6vw,50px)/1.2 var(--serif);margin-top:10px}
-#hero p{font:500 14px var(--cond);text-transform:uppercase;letter-spacing:.28em;margin-top:30px;color:var(--or)}
-#fin{z-index:4;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(8,13,30,.74)}
-#fin h2{font:italic 300 clamp(44px,8vw,120px)/1 var(--serif);max-width:12em}
-#fin div{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:44px}
-.bouton{font:600 14px var(--cond);text-transform:uppercase;letter-spacing:.2em;color:var(--sel);background:none;border:1px solid rgba(243,238,228,.45);padding:14px 24px;cursor:pointer;text-decoration:none;transition:background .25s,color .25s}
-.bouton:hover{background:var(--sel);color:var(--nuit)}
-header{position:fixed;z-index:8;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px clamp(16px,3vw,36px);font:600 13px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.22em;text-shadow:0 1px 12px #000}
-header nav{display:flex;gap:clamp(14px,2.4vw,32px)}
-header a,header button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;text-decoration:none;cursor:pointer;text-shadow:inherit;white-space:nowrap}
-header a:hover,header button:hover,header button[aria-pressed=true]{color:var(--or)}
-:focus-visible{outline:2px solid var(--or);outline-offset:4px}
-#barre{position:fixed;z-index:8;left:clamp(16px,3vw,36px);right:clamp(16px,3vw,36px);bottom:max(26px,env(safe-area-inset-bottom));height:1px;background:rgba(243,238,228,.28)}
-#fait{position:absolute;inset:0;background:var(--or);transform-origin:left;transform:scaleX(0)}
-#barre button{position:absolute;top:-11px;width:22px;height:22px;margin-left:-11px;background:none;border:0;cursor:pointer}
-#barre button::after{content:'';display:block;width:5px;height:5px;margin:auto;background:var(--sel);transform:rotate(45deg);transition:transform .3s}
-#barre button:hover::after{transform:rotate(45deg) scale(1.8)}
-#barre button.actif::after{background:var(--or)}
-#lieu{position:fixed;z-index:8;right:clamp(16px,3vw,36px);bottom:42px;font:500 13px var(--cond);text-transform:uppercase;letter-spacing:.2em;text-shadow:0 1px 10px #000;text-align:right}
-#credit{position:fixed;z-index:8;left:clamp(16px,3vw,36px);bottom:6px;font-size:10px;opacity:.5}
-#attente{position:fixed;inset:0;z-index:20;background:var(--nuit);display:grid;place-items:center;font:italic 300 26px var(--serif)}
-@media(max-width:700px){header{font-size:12px;letter-spacing:.14em}#lieu{display:none}#credit{font-size:9px;right:16px}}
+h1,h2,.geant{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;font-weight:650;letter-spacing:-.045em}
+.titre{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.oeil{font-size:clamp(15px,1.5vw,21px);font-weight:600;color:var(--orange);letter-spacing:-.01em;margin-bottom:12px}
+.titre h2{font-size:clamp(44px,8.8vw,128px);line-height:1.02;max-width:11em;text-wrap:balance;text-shadow:0 8px 60px rgba(0,0,0,.45)}
+.mot{display:inline-block;will-change:transform,filter,opacity}
+.titre p{margin-top:22px;max-width:30em;font-size:clamp(18px,2vw,26px);font-weight:500;line-height:1.35;color:#d2d2d7;text-wrap:balance;text-shadow:0 2px 24px #000}
+.media{position:absolute;inset:0;overflow:hidden;background:#000}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform}
+.media::after,.galerie.fond::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 58%,rgba(0,0,0,.72))}
+.legende{position:absolute;z-index:1;left:clamp(20px,5vw,80px);right:20px;bottom:clamp(92px,13vh,130px)}
+.legende b{display:block;font-size:clamp(30px,4.6vw,68px);font-weight:650;letter-spacing:-.035em;line-height:1.06}
+.legende span{display:block;margin-top:8px;font-size:clamp(15px,1.5vw,21px);font-weight:500;color:#d2d2d7}
+.galerie{position:absolute;inset:0;background:#000;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:60px 0 76px}
+.entete{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;padding:0 clamp(20px,5vw,80px) 22px}
+.entete b{font-size:clamp(26px,3.6vw,52px);font-weight:650;letter-spacing:-.035em;line-height:1.08}
+.entete span{font-size:clamp(15px,1.4vw,20px);font-weight:500;color:var(--gris)}
+.piste-h{display:flex;gap:18px;width:max-content;will-change:transform}
+.carte{--h:min(68vh,138vw);position:relative;flex:none;width:calc(var(--h) * .64);height:var(--h);border-radius:28px;overflow:hidden;background:#1d1d1f}
+.carte img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.carte small{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 18px;font-size:15px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+#hero{z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:none}
+#hero h1{font-size:clamp(60px,14.5vw,220px);line-height:.95;text-shadow:0 10px 80px rgba(0,0,0,.5)}
+.degrade{background:var(--degrade);-webkit-background-clip:text;background-clip:text;color:transparent}
+#hero .sous{font-size:clamp(26px,4.4vw,64px);font-weight:650;letter-spacing:-.035em;line-height:1.1;margin-top:10px}
+#hero p{margin-top:26px;font-size:clamp(16px,1.7vw,22px);font-weight:500;color:#d2d2d7;text-shadow:0 2px 20px #000}
+#fin{z-index:4;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000}
+#fin h2{font-size:clamp(40px,6.6vw,96px);line-height:1.05;max-width:12em;text-wrap:balance}
+#chiffres{display:flex;gap:clamp(22px,6vw,90px);margin-top:48px;flex-wrap:wrap;justify-content:center}
+#chiffres div{font-size:15px;font-weight:600;color:var(--gris)}
+#chiffres b{display:block;font-size:clamp(44px,6.5vw,92px);font-weight:700;letter-spacing:-.045em;line-height:1.05}
+.actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:52px}
+.bouton{font:500 17px inherit;font-family:inherit;color:#fff;background:#0071e3;border:1px solid #0071e3;border-radius:99px;padding:11px 22px;cursor:pointer;text-decoration:none}
+.bouton:hover{background:#0077ed}
+.bouton.clair{background:none;color:#2997ff}.bouton.clair:hover{background:#0071e3;color:#fff}
+header{position:fixed;z-index:8;top:0;left:0;right:0;height:52px;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:0 clamp(14px,4vw,40px);background:rgba(22,22,23,.72);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);border-bottom:1px solid rgba(255,255,255,.1);font-size:12px}
+header b{font-size:19px;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+header nav{display:flex;align-items:center;gap:clamp(12px,2.4vw,28px)}
+header button,header nav a{font:inherit;color:#d2d2d7;background:none;border:0;cursor:pointer;text-decoration:none;white-space:nowrap}
+header button:hover,header nav a:hover{color:#fff}
+header button[aria-pressed=true]{color:var(--orange)}
+header nav a.bouton{padding:4px 12px;font-size:12px;color:#fff}
+:focus-visible{outline:3px solid #2997ff;outline-offset:3px}
+#dock{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;max-width:calc(100vw - 24px);padding:9px 18px;border-radius:99px;background:rgba(48,48,52,.68);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8)}
+#points{display:flex;align-items:center}
+#points button{width:15px;height:18px;background:none;border:0;cursor:pointer;display:grid;place-items:center}
+#points button::after{content:'';width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.35);transition:width .35s,background .35s}
+#points button.passe::after{background:rgba(255,255,255,.75)}
+#points button.actif{width:30px}
+#points button.actif::after{width:22px;background:#fff}
+#lieu{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#credit{position:fixed;z-index:7;right:8px;bottom:3px;font-size:9px;opacity:.4}
+#attente{position:fixed;inset:0;z-index:20;background:#000;display:grid;place-items:center;font-size:21px;font-weight:600;color:var(--gris)}
+@media(max-width:800px){#lieu{display:none}#points button{width:11px}#points button.actif{width:22px}#points button.actif::after{width:16px}#dock{padding:7px 12px;bottom:max(18px,env(safe-area-inset-bottom))}#credit{left:8px;text-align:center}header .secondaire{display:none}}
 </style>
 </head>
 <body>
@@ -71,36 +87,51 @@ header a:hover,header button:hover,header button[aria-pressed=true]{color:var(--
 <div class="voile plein" id="teinte"></div>
 <div class="voile plein" id="sombre"></div>
 <div id="hero" class="plein">
-  <h1>Charlevoix</h1><em>à marée basse, en fat bike</em>
-  <p>De Baie-Saint-Paul à Baie-Sainte-Catherine · défile pour rouler</p>
+  <h1>Charlevoix.</h1><div class="sous degrade">La côte à marée basse.</div>
+  <p>De Baie-Saint-Paul à Baie-Sainte-Catherine, en fat bike. Défilez.</p>
 </div>
 <main id="arrets"></main>
 <section id="fin" class="plein">
-  <h2>Et la marée finit toujours par revenir.</h2>
-  <div><button class="bouton" id="revoir">Repartir du début</button><a class="bouton" href="index.html">Planifier une ride</a></div>
+  <h2>La marée revient. <span class="degrade">Nous aussi.</span></h2>
+  <div id="chiffres"></div>
+  <div class="actions"><a class="bouton" href="index.html">Planifier une ride</a><button class="bouton clair" id="revoir">Revoir le parcours</button></div>
 </section>
-<header><span>Fat bike · Charlevoix</span><nav><button id="son" aria-pressed="false">Son des vagues</button><a href="index.html">Carte des marées</a></nav></header>
-<div id="barre"><div id="fait"></div></div>
-<div id="lieu"></div>
+<header><b>Charlevoix</b><nav><button id="son" aria-pressed="false">Son des vagues</button><a class="secondaire" href="index.html">Carte des marées</a><a class="bouton" href="index.html">Planifier</a></nav></header>
+<div id="dock"><div id="points"></div><div id="lieu"></div></div>
 <div id="credit">Images : Esri, Maxar · Relief : Mapzen · Côte : © OpenStreetMap</div>
 <div id="piste"></div>
 
 <script>
 const $ = s => document.querySelector(s);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
-// [fichier, date, 1 si la photo est en paysage]
+// photos : fichier (date dans le nom) ; « ref » : point de la côte qui fixe l'ordre quand le lieu est au large
+const PAYSAGES = new Set(['20240602_231326','20240604_231002','20240606_183124','20240606_202407','20240606_204915','20240606_205622','20240606_211842','20240606_212008','20250603_205828','20250603_230324','20250603_231314','20250728_175947','20250728_210638','20250728_213818','20250731_213804','20250801_212120','20250801_213144','20260709_221424']);
 const ARRETS = [
-  { nom: 'Baie-Saint-Paul', pt: [-70.505, 47.436], texte: 'Le départ. Les dunes, le sable ridé par la marée et le large devant.', photos: [['20260715_203007', '15 juillet 2026'], ['20240602_231601', '2 juin 2024']] },
-  { nom: 'L’Isle-aux-Coudres', pt: [-70.425, 47.408], texte: 'Petit détour sur l’île : du sable blond et les montagnes de l’autre côté du chenal.', photos: [['20250603_231314', '3 juin 2025', 1], ['20250603_212426', '3 juin 2025']] },
-  { nom: 'Saint-Joseph-de-la-Rive', pt: [-70.363, 47.456], texte: 'Rouler au pied des vieilles coques échouées.', photos: [['20240606_001318', '5 juin 2024']] },
-  { nom: 'Le tunnel des Éboulements', pt: [-70.31, 47.465], texte: 'À marée basse, on passe sous la falaise, juste devant le tunnel du train.', photos: [['20260709_221424', '9 juillet 2026', 1], ['20260709_220527', '9 juillet 2026'], ['20260709_220449', '9 juillet 2026'], ['20260709_231125', '9 juillet 2026']] },
-  { nom: 'Cap-aux-Oies', pt: [-70.231, 47.495], texte: 'Les ruisseaux traversent l’estran. Le soir tombe, on continue.', photos: [['20260711_000329', '10 juillet 2026'], ['20250731_195854', '31 juillet 2025']] },
-  { nom: 'Saint-Irénée', pt: [-70.204, 47.562], texte: 'La grande bouée rouge, puis la plage à perte de vue.', photos: [['20250731_201557', '31 juillet 2025'], ['20260717_212501', '17 juillet 2026'], ['20240605_004234', '4 juin 2024'], ['20240722_173329', '22 juillet 2024']] },
-  { nom: 'Pointe-au-Pic', pt: [-70.184, 47.59], texte: 'Galets, flaques et gros rochers : les pneus larges font le travail.', photos: [['20240604_231002', '4 juin 2024', 1], ['20240722_183929', '22 juillet 2024'], ['20260711_223212', '11 juillet 2026'], ['20260712_004840', '11 juillet 2026'], ['20250731_213804', '31 juillet 2025', 1], ['20260712_004346', '11 juillet 2026']] },
-  { nom: 'La Malbaie', pt: [-70.149, 47.651], texte: 'Le quai, et la baie qui se vide.', photos: [['20250801_202548', '1er août 2025']] },
-  { nom: 'Baie-des-Rochers', pt: [-69.812, 47.954], texte: 'L’eau profonde entre deux caps boisés.', photos: [['20240606_202407', '6 juin 2024', 1]] },
-  { nom: 'Baie-Sainte-Catherine', pt: [-69.718, 48.102], texte: 'Le bout de Charlevoix, là où le Saguenay rejoint le fleuve.', photos: [['20240606_183124', '6 juin 2024', 1], ['20241004_163824', '4 octobre 2024'], ['20241004_165002', '4 octobre 2024'], ['20240606_190706', '6 juin 2024']] }
+  { nom: 'Baie-Saint-Paul', pt: [-70.497, 47.427], texte: 'Le fond de la baie. Le sable ridé par la marée, et le large devant.', photos: ['20240602_231326', '20240602_231601', '20240602_231534', '20260715_203007'] },
+  { nom: 'L’île aux Coudres, la pointe ouest', court: 'Île aux Coudres, ouest', pt: [-70.432, 47.38], ref: [-70.47, 47.44], texte: 'Premier détour sur l’île : le sable, les herbiers et le soir qui descend.', photos: ['20250603_231314', '20250603_230324', '20250603_205828', '20250728_175947'] },
+  { nom: 'L’île aux Coudres, la côte nord', court: 'Île aux Coudres, nord', pt: [-70.41, 47.415], ref: [-70.43, 47.445], texte: 'Face aux montagnes, de l’autre côté du chenal.', photos: ['20250603_195923', '20250603_212426', '20250603_215033'] },
+  { nom: 'L’île aux Coudres, le bout est', court: 'Île aux Coudres, est', pt: [-70.33, 47.423], ref: [-70.40, 47.45], texte: 'Un bateau au sec, puis une langue de gravier qui file dans le fleuve.', photos: ['20250728_210638', '20250728_213818', '20250728_220925'] },
+  { nom: 'Saint-Joseph-de-la-Rive', pt: [-70.363, 47.456], texte: 'Rouler au pied des vieilles coques échouées.', photos: ['20240606_001318'] },
+  { nom: 'Le tunnel des Éboulements', pt: [-70.31, 47.465], texte: 'À marée basse, on passe sous la falaise, juste devant le tunnel du train.', photos: ['20260709_221424', '20260709_220527', '20260709_220449', '20260709_231125'] },
+  { nom: 'Cap-aux-Oies', pt: [-70.231, 47.495], texte: 'Les ruisseaux traversent l’estran. Le soir tombe, on continue.', photos: ['20260711_000329', '20250731_195854'] },
+  { nom: 'Saint-Irénée', pt: [-70.204, 47.561], texte: 'La grande bouée rouge, puis la plage à perte de vue, jusqu’à la nuit.', photos: ['20250731_201557', '20260717_212501', '20240605_004234', '20240722_173329', '20241001_224339'] },
+  { nom: 'Pointe-au-Pic', pt: [-70.186, 47.586], texte: 'Galets, flaques et gros rochers : les pneus larges font le travail.', photos: ['20240604_231002', '20250731_213804', '20240722_183929', '20260711_223212', '20260712_004840', '20260712_004346'] },
+  { nom: 'Le pygargue', pt: [-70.181, 47.591], texte: 'Sur son rocher, il regarde passer les vélos.', photos: ['20260706_211331', '20260706_211626'] },
+  { nom: 'La marina de Pointe-au-Pic', court: 'Marina de Pointe-au-Pic', pt: [-70.141, 47.624], texte: 'Les jetées, les cairns et l’eau calme du soir.', photos: ['20250801_212120', '20250801_213144', '20260709_003034'] },
+  { nom: 'La Malbaie', pt: [-70.149, 47.651], texte: 'La baie se vide, le sable apparaît.', photos: ['20250801_202548', '20250801_203325'] },
+  { nom: 'La marina de Cap-à-l’Aigle', court: 'Cap-à-l’Aigle', pt: [-70.095, 47.662], texte: 'La rampe, la jetée, et la longue plage juste à côté.', photos: ['20260708_213324', '20250801_192030'] },
+  { nom: 'Port-au-Persil', pt: [-69.897, 47.809], texte: 'La goélette rouge, la maison blanche : on voudrait rester.', photos: ['20240606_212008', '20240606_211842'] },
+  { nom: 'Saint-Siméon', pt: [-69.875, 47.844], texte: 'Du sable, une balançoire et le grand bleu.', photos: ['20240606_205622', '20240606_204915'] },
+  { nom: 'Baie-des-Rochers', pt: [-69.812, 47.954], texte: 'L’eau profonde entre deux caps boisés.', photos: ['20240606_202407'] },
+  { nom: 'Baie-Sainte-Catherine', pt: [-69.718, 48.102], texte: 'Le bout de Charlevoix, là où le Saguenay rejoint le fleuve.', photos: ['20240606_183124', '20241004_163824', '20241004_165002', '20240606_190706'] }
 ];
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+// les noms de fichiers sont en temps universel : on revient à l'heure du Québec
+function dateDe(f) {
+  const t = new Date(Date.UTC(+f.slice(0, 4), f.slice(4, 6) - 1, +f.slice(6, 8), f.slice(9, 11) - 4));
+  const j = t.getUTCDate();
+  return `${j === 1 ? '1er' : j} ${MOIS[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
+}
 
 // ---------- géométrie ----------
 const KX = 75000, KY = 111200;
@@ -141,99 +172,113 @@ const map = new maplibregl.Map({
       { id: 'net', type: 'raster', source: 'net' }
     ],
     terrain: { source: 'dem', exaggeration: 1.8 },
-    sky: { 'sky-color': '#1d2f5c', 'horizon-color': '#e6a97f', 'fog-color': '#6d7597', 'fog-ground-blend': .55, 'horizon-fog-blend': .7, 'sky-horizon-blend': .75 }
+    sky: { 'sky-color': '#05070f', 'horizon-color': '#c98d6e', 'fog-color': '#2a3040', 'fog-ground-blend': .55, 'horizon-fog-blend': .7, 'sky-horizon-blend': .75 }
   }
 });
 
 // ---------- mise en scène ----------
 gsap.registerPlugin(ScrollTrigger);
 const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const debout = innerWidth < innerHeight; // écran en portrait : une photo à la fois
-let lenis, tl, repere = [];
+let lenis, tl;
 const camera = { d: 0, f: 0, zoom: 0, cache: 0 };
 
-// les photos verticales se partagent l'écran à trois ; les horizontales le prennent au complet
-function scenes(photos) {
-  if (debout) return photos.map(p => [p]);
-  const out = [], verticales = photos.filter(p => !p[2]);
-  while (verticales.length) out.push(verticales.splice(0, verticales.length === 4 ? 2 : 3));
-  const larges = photos.filter(p => p[2]).map(p => [p]);
-  return [...larges.slice(0, 1), ...out, ...larges.slice(1)];
-}
+const photo = (f, a) => { const img = el('img'); img.dataset.src = `photos/${f}.webp`; img.alt = `${a.nom}, ${dateDe(f)}`; img.decoding = 'async'; return img; };
+const dates = l => { const d = [...new Set(l.map(dateDe))]; return d.length > 3 ? `${d.length} sorties, ${l.length} photos` : d.join(' · '); };
 
 function construire() {
-  ARRETS.forEach((a, i) => {
-    let k = 0; cote.forEach((p, j) => { if (dist(p, a.pt) < dist(cote[k], a.pt)) k = j; });
-    a.d = Math.max(cumul[k], i ? ARRETS[i - 1].d : 0);
+  let avant = 0;
+  ARRETS.forEach(a => {
+    let k = 0; const r = a.ref || a.pt; cote.forEach((p, j) => { if (dist(p, r) < dist(cote[k], r)) k = j; });
+    a.d = avant = Math.max(cumul[k], avant);
 
     a.bloc = el('section', 'arret plein');
     const titre = el('div', 'titre'), h2 = el('h2');
     h2.setAttribute('aria-label', a.nom);
-    a.nom.split(' ').forEach(m => { const w = el('span', 'mot'); w.setAttribute('aria-hidden', 'true'); w.append(el('span', '', m)); h2.append(w, ' '); });
-    titre.append(h2, el('p', '', a.texte)); a.bloc.append(titre);
-    a.scenes = scenes(a.photos).map(groupe => {
-      const s = el('div', 'scene'), c = el('div', 'cartel');
-      for (const [f, date] of groupe) {
-        const v = el('div', 'vue'), img = el('img'); img.dataset.src = `photos/${f}.webp`; img.alt = `Fat bike, ${a.nom}, ${date}`; img.decoding = 'async';
-        v.append(img); s.append(v);
-      }
-      c.append(el('b', '', a.nom), el('span', '', [...new Set(groupe.map(p => p[1]))].join(' · ')));
-      s.append(c); a.bloc.append(s); return s;
+    a.nom.split(' ').forEach(m => { const w = el('span', 'mot', m); w.setAttribute('aria-hidden', 'true'); h2.append(w, ' '); });
+    titre.append(el('div', 'oeil', `Kilomètre ${Math.round(a.d / 1000)}`), h2, el('p', '', a.texte)); a.bloc.append(titre);
+
+    // les photos horizontales prennent tout l'écran
+    a.larges = a.photos.filter(f => PAYSAGES.has(f)).map(f => {
+      const m = el('div', 'media'), c = el('div', 'legende');
+      c.append(el('b', '', a.nom), el('span', '', dateDe(f))); m.append(photo(f, a), c); a.bloc.append(m); return m;
     });
+    // les verticales défilent en cartes
+    const hautes = a.photos.filter(f => !PAYSAGES.has(f));
+    if (hautes.length) {
+      a.galerie = el('div', 'galerie');
+      const tete = el('div', 'entete'); tete.append(el('b', '', a.nom), el('span', '', dates(hautes)));
+      a.rail = el('div', 'piste-h');
+      hautes.forEach(f => { const c = el('figure', 'carte'); c.append(photo(f, a), el('small', '', dateDe(f))); a.rail.append(c); });
+      a.galerie.append(tete, a.rail); a.bloc.append(a.galerie);
+    }
     $('#arrets').append(a.bloc);
 
-    const b = el('button', 'repere'); b.append(el('i'), el('span', '', a.nom)); b.onclick = () => allerA(a);
-    a.marque = new maplibregl.Marker({ element: b, anchor: 'right', offset: [6, 0] }).setLngLat(a.pt).addTo(map);
-    a.point = el('button'); a.point.setAttribute('aria-label', a.nom); a.point.title = a.nom; a.point.onclick = () => allerA(a); $('#barre').append(a.point);
+    const b = el('button', 'repere'); b.append(el('i'), el('span', '', a.court || a.nom)); b.onclick = () => allerA(a);
+    a.marque = new maplibregl.Marker({ element: b, anchor: 'bottom', offset: [0, -4] }).setLngLat(a.pt).addTo(map);
+    a.point = el('button'); a.point.setAttribute('aria-label', a.nom); a.point.title = a.nom; a.point.onclick = () => allerA(a); $('#points').append(a.point);
   });
 
-  tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#piste', start: 'top top', end: 'bottom bottom', scrub: true } });
-  const rideau = (de, a) => [{ clipPath: de }, { clipPath: a, ease: 'power3.inOut' }];
+  const nb = ARRETS.reduce((s, a) => s + a.photos.length, 0);
+  for (const [n, t] of [[Math.round(total / 1000), 'kilomètres de côte'], [ARRETS.length, 'haltes'], [nb, 'photos']]) {
+    const d = el('div'); d.append(el('b', 'degrade', String(n)), el('span', '', t)); $('#chiffres').append(d);
+  }
 
-  tl.to('#hero', { autoAlpha: 0, yPercent: -14, scale: 1.08, duration: 1, ease: 'power1.in' }, 0);
+  tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#piste', start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true } });
+  // position du rail : centré s'il tient à l'écran, sinon de la première à la dernière carte
+  const bord = () => parseFloat(getComputedStyle($('.entete')).paddingLeft);
+  const depart = r => () => r.scrollWidth + 2 * bord() <= innerWidth ? (innerWidth - r.scrollWidth) / 2 + 60 : bord();
+  const arrivee = r => () => r.scrollWidth + 2 * bord() <= innerWidth ? (innerWidth - r.scrollWidth) / 2 : innerWidth - r.scrollWidth - bord();
+
+  tl.to('#hero', { autoAlpha: 0, scale: .86, filter: 'blur(14px)', duration: 1, ease: 'power1.in' }, 0);
   let t = 1, d = 0;
   ARRETS.forEach(a => {
     if (a.d > d) {
-      const long = .6 + (a.d - d) / 14000;
+      const long = .5 + (a.d - d) / 16000;
       tl.to(camera, { d: a.d, duration: long, ease: 'power2.inOut' }, t);
       tl.to(camera, { zoom: Math.min(1, (a.d - d) / 25000), duration: long / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 }, t);
       t += long; d = a.d;
     }
     a.debut = t;
-    const mots = a.bloc.querySelectorAll('.mot>span'), p = a.bloc.querySelector('.titre p'), titre = a.bloc.querySelector('.titre');
-    tl.set(a.bloc, { autoAlpha: 1 }, t);
-    tl.to(camera, { f: 1, duration: 1, ease: 'power2.inOut' }, t);
-    tl.fromTo(mots, { yPercent: 115 }, { yPercent: 0, duration: .5, stagger: .08, ease: 'power3.out' }, t + .1);
-    tl.fromTo(p, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .45, ease: 'power2.out' }, t + .35);
-    a.arrivee = t + .9;
-    t += 1.35;
+    const titre = a.bloc.querySelector('.titre');
+    tl.to(camera, { f: 1, duration: .9, ease: 'power2.inOut' }, t);
+    tl.fromTo(titre.querySelector('.oeil'), { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .35, ease: 'power2.out' }, t);
+    tl.fromTo(titre.querySelectorAll('.mot'), { autoAlpha: 0, y: 70, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: .45, stagger: .06, ease: 'power3.out' }, t + .1);
+    tl.fromTo(titre.querySelector('p'), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: .4, ease: 'power2.out' }, t + .4);
+    a.arrivee = t + .85;
+    t += 1.2;
 
-    a.scenes.forEach((s, i) => {
-      tl.fromTo(s, ...rideau('inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 0%)'), t).set(s, {}, t);
-      const vues = s.querySelectorAll('.vue');
-      if (vues.length > 1) tl.fromTo(vues, { yPercent: j => 18 + j * 14 }, { yPercent: 0, duration: 1, ease: 'power3.out' }, t);
-      tl.fromTo(s.querySelectorAll('img'), { scale: calme ? 1 : 1.22 }, { scale: 1, duration: 2.1, ease: 'power1.out' }, t);
-      // sur un téléphone, une photo horizontale se parcourt de gauche à droite
-      if (debout && a.photos.length && s.querySelector('img').dataset.src && a.photos.find(p => s.querySelector('img').dataset.src.includes(p[0]))?.[2])
-        tl.fromTo(s.querySelector('img'), { objectPosition: '15% 60%' }, { objectPosition: '85% 60%', duration: 2.1 }, t);
-      tl.fromTo(s.querySelector('.cartel'), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'power2.out' }, t + .55);
-      if (!i) { tl.to(titre, { autoAlpha: 0, y: -60, duration: .5 }, t); tl.to(camera, { cache: 1, duration: .01 }, t + 1); }
-      t += 1.7;
+    const plans = [...a.larges, ...(a.galerie ? [a.galerie] : [])];
+    plans.forEach((m, i) => {
+      if (!i) tl.to(titre, { autoAlpha: 0, scale: .9, duration: .35 }, t);
+      const img = m.querySelector('.media > img');
+      if (m === a.galerie) {
+        tl.fromTo(m, { yPercent: 100, borderRadius: 48 }, { yPercent: 0, borderRadius: 0, duration: .55, ease: 'power3.out' }, t);
+        const long = .5 + a.rail.children.length * .42;
+        tl.fromTo(a.rail, { x: depart(a.rail) }, { x: arrivee(a.rail), duration: long, ease: 'power1.inOut' }, t + .3);
+        tl.fromTo(a.rail.children, { scale: calme ? 1 : .86, autoAlpha: .2 }, { scale: 1, autoAlpha: 1, duration: .5, stagger: .08, ease: 'power2.out' }, t + .15);
+        t += long + .4;
+      } else {
+        // la photo naît en petite carte arrondie et s'ouvre jusqu'aux bords
+        if (!i) tl.fromTo(m, { autoAlpha: 0, clipPath: 'inset(24% 28% 24% 28% round 36px)' }, { autoAlpha: 1, clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: .8, ease: 'power2.inOut' }, t);
+        else tl.fromTo(m, { autoAlpha: 0 }, { autoAlpha: 1, duration: .45 }, t);
+        tl.fromTo(img, { scale: calme ? 1 : 1.3 }, { scale: 1, duration: 1.35, ease: 'power1.out' }, t);
+        tl.fromTo(m.querySelector('.legende'), { autoAlpha: 0, y: 50 }, { autoAlpha: 1, y: 0, duration: .35, ease: 'power2.out' }, t + .55);
+        t += 1.25;
+      }
     });
 
+    tl.to(camera, { cache: 1, duration: .01 }, a.arrivee + 1.3);
     tl.to(camera, { cache: 0, duration: .01 }, t);
-    tl.fromTo(a.bloc, ...rideau('inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'), t);
-    tl.to(camera, { f: 0, duration: .9, ease: 'power2.inOut' }, t);
-    t += 1;
-    tl.set(a.bloc, { autoAlpha: 0 }, t);
+    tl.fromTo(a.bloc, { opacity: 1, scale: 1 }, { opacity: 0, scale: .92, duration: .5, ease: 'power2.in', immediateRender: false }, t);
+    tl.to(camera, { f: 0, duration: .8, ease: 'power2.inOut' }, t);
+    t += .8;
     a.fin = t;
   });
-  tl.fromTo('#fin', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, t);
-  tl.fromTo('#fin h2, #fin div', { y: 60 }, { y: 0, duration: 1, stagger: .2, ease: 'power3.out' }, t);
-  tl.to({}, { duration: .6 });
+  tl.fromTo('#fin', { autoAlpha: 0 }, { autoAlpha: 1, duration: .8 }, t);
+  tl.fromTo('#fin > *', { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: .8, stagger: .2, ease: 'power3.out' }, t + .2);
+  tl.to({}, { duration: .5 });
 
-  $('#piste').style.height = `${tl.duration() * 85 + 100}vh`;
-  ARRETS.forEach(a => a.point.style.left = (a.arrivee / tl.duration()) * 100 + '%');
+  $('#piste').style.height = `${tl.duration() * 72 + 100}vh`;
   ScrollTrigger.refresh();
 }
 
@@ -247,12 +292,13 @@ $('#revoir').onclick = () => lenis ? lenis.scrollTo(0, { duration: 3.5 }) : scro
 let dernier = '';
 function rendre() {
   const temps = tl.time();
-  $('#fait').style.transform = `scaleX(${tl.progress()})`;
-  const i = Math.max(0, ARRETS.findIndex(a => temps < a.fin));
+  for (const a of ARRETS) a.bloc.style.visibility = temps > a.debut && temps < a.fin ? 'visible' : 'hidden';
+  const i = temps >= ARRETS.at(-1).fin ? ARRETS.length - 1 : ARRETS.findIndex(a => temps < a.fin);
   // photos : chargées juste avant d'en avoir besoin
   for (const a of [ARRETS[i], ARRETS[i + 1]]) a?.bloc.querySelectorAll('img:not([src])').forEach(img => img.src = img.dataset.src);
   const dedans = temps >= ARRETS[i].debut && temps < ARRETS[i].fin;
-  $('#lieu').textContent = camera.cache ? '' : dedans ? ARRETS[i].nom : `Km ${Math.round(camera.d / 1000)} · vers ${ARRETS[i].nom}`;
+  $('#lieu').textContent = temps >= ARRETS.at(-1).fin ? 'Terminus' : dedans ? ARRETS[i].court || ARRETS[i].nom : `Vers ${ARRETS[i].court || ARRETS[i].nom}`;
+  ARRETS.forEach((a, j) => { a.point.classList.toggle('actif', j === i && temps >= 1); a.point.classList.toggle('passe', temps >= a.debut); });
 
   const cle = [camera.d.toFixed(0), camera.f.toFixed(3), camera.zoom.toFixed(3), camera.cache > .5, temps < 1, temps >= ARRETS.at(-1).fin].join();
   if (cle === dernier) return;
@@ -261,18 +307,18 @@ function rendre() {
 
   const { d, f, zoom } = camera;
   map.jumpTo({
-    center: lisse(d, 3000), bearing: cap(d) + f * 12, pitch: 67 - zoom * 9,
-    zoom: (debout ? 11.8 : 12.5) - zoom * 1.1 + f * .55,
+    // à la halte, la caméra quitte la côte pour viser le lieu lui-même
+    center: lisse(d, 3000).map((v, k) => v + (ARRETS[i].pt[k] - v) * f), bearing: cap(d) + f * 12, pitch: 66 - zoom * 9,
+    zoom: (innerWidth < innerHeight ? 11.8 : 12.5) - zoom * 1.1 + f * .55,
     padding: { top: innerHeight * .16, left: 0, right: 0, bottom: 0 }
   });
-  map.setPaintProperty('trace', 'line-gradient', ['step', ['line-progress'], '#f2c14e', Math.max(d / total, 1e-6), 'rgba(242,193,78,0)']);
-  map.setPaintProperty('lueur', 'line-gradient', ['step', ['line-progress'], '#f2c14e', Math.max(d / total, 1e-6), 'rgba(242,193,78,0)']);
-  $('#sombre').style.opacity = f * .6;
+  map.setPaintProperty('trace', 'line-gradient', ['step', ['line-progress'], '#ff9f45', Math.max(d / total, 1e-6), 'rgba(255,159,69,0)']);
+  map.setPaintProperty('lueur', 'line-gradient', ['step', ['line-progress'], '#ff9f45', Math.max(d / total, 1e-6), 'rgba(255,159,69,0)']);
+  $('#sombre').style.opacity = f * .45;
   ARRETS.forEach((a, j) => {
     const ecart = Math.abs(a.d - d), e = a.marque.getElement();
     const o = temps < 1 || temps >= ARRETS.at(-1).fin || (dedans && j === i) ? 0 : Math.max(0, 1 - Math.max(0, ecart - 4000) / 12000) * (1 - f);
     e.style.setProperty('--o', o); e.style.pointerEvents = o > .2 ? 'auto' : 'none';
-    a.point.classList.toggle('actif', a.d <= d + 1);
   });
 }
 
@@ -306,8 +352,8 @@ Promise.all([
   for (let i = 1; i < c.length; i++) cumul.push(cumul[i - 1] + dist(c[i], c[i - 1]));
   total = cumul.at(-1);
   map.addSource('cote', { type: 'geojson', lineMetrics: true, data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } } });
-  const vide = ['step', ['line-progress'], '#f2c14e', 1e-6, 'rgba(242,193,78,0)'];
-  map.addLayer({ id: 'devant', type: 'line', source: 'cote', paint: { 'line-color': '#f2c14e', 'line-width': 1.2, 'line-opacity': .55, 'line-dasharray': [2, 4] } });
+  const vide = ['step', ['line-progress'], '#ff9f45', 1e-6, 'rgba(255,159,69,0)'];
+  map.addLayer({ id: 'devant', type: 'line', source: 'cote', paint: { 'line-color': '#ff9f45', 'line-width': 1.2, 'line-opacity': .55, 'line-dasharray': [2, 4] } });
   map.addLayer({ id: 'lueur', type: 'line', source: 'cote', paint: { 'line-width': 16, 'line-blur': 14, 'line-opacity': .7, 'line-gradient': vide } });
   map.addLayer({ id: 'trace', type: 'line', source: 'cote', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 3, 'line-gradient': vide } });
 
@@ -321,9 +367,7 @@ Promise.all([
   }
   gsap.ticker.add(rendre);
   gsap.to('#attente', { autoAlpha: 0, duration: 1.1, delay: .4 });
-  gsap.from('#hero > *', { y: 50, autoAlpha: 0, duration: 1.4, stagger: .18, delay: .7, ease: 'power3.out' });
-  // un changement d'orientation recompose les scènes
-  matchMedia('(orientation:portrait)').addEventListener('change', () => location.reload());
+  gsap.from('#hero > *', { y: 60, opacity: 0, filter: 'blur(16px)', duration: 1.5, stagger: .2, delay: .6, ease: 'power3.out' });
 });
 </script>
 </body>
