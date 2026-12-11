@@ -7,7 +7,7 @@ fs.mkdirSync(out, { recursive: true });
   const thumbs = [];
   for (const [i, n] of list.entries()) {
     const f = path.join(src, `PXL_${n}.jpg`), id = n.slice(0, 15);
-    await sharp(f).rotate().resize(1600, 1600, { fit: 'inside' }).webp({ quality: 80 }).toFile(path.join(out, id + '.webp'));
+    await sharp(f).rotate().resize(2560, 2560, { fit: 'inside' }).webp({ quality: 76 }).toFile(path.join(out, id + '.webp'));
     thumbs.push({ input: await sharp(f).rotate().resize(240, 240, { fit: 'cover' }).composite([{ input: Buffer.from(`<svg width="240" height="26"><rect width="240" height="26"/><text x="4" y="19" fill="#fff" font-size="16">${id}</text></svg>`), top: 0, left: 0 }]).jpeg().toBuffer(), left: (i % 7) * 240, top: Math.floor(i / 7) * 240 });
   }
   await sharp({ create: { width: 1680, height: 960, channels: 3, background: '#000' } }).composite(thumbs).jpeg().toFile(process.argv[3]);

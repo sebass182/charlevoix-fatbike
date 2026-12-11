@@ -2,97 +2,112 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fat bike en Charlevoix — de Baie-Saint-Paul à Baie-Sainte-Catherine</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Charlevoix à marée basse — en fat bike, de Baie-Saint-Paul à Baie-Sainte-Catherine</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--or:#f2b830;--nuit:#101a30}
-body{font:16px/1.45 Barlow,system-ui,sans-serif;background:var(--nuit);color:#fff;overflow-x:hidden}
-#map,.voile{position:fixed;inset:0}
-#map{height:100vh;height:100lvh}
-#map .maplibregl-canvas{filter:saturate(.8) brightness(.92)}
+:root{--or:#f2c14e;--nuit:#0a1020;--sel:#f3eee4;--serif:Fraunces,Georgia,serif;--cond:'Barlow Condensed',sans-serif}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
+body{font:400 17px/1.55 Barlow,system-ui,sans-serif;background:var(--nuit);color:var(--sel);overflow-x:hidden}
+.plein{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh}
+#map .maplibregl-canvas{filter:saturate(.9) brightness(.92) contrast(1.05)}
 .voile{pointer-events:none;z-index:1}
-#teinte{background:radial-gradient(ellipse at 50% 45%,rgba(24,40,76,.08) 35%,rgba(14,24,50,.6) 100%),linear-gradient(transparent 62%,rgba(10,18,38,.85))}
-#sombre{background:rgba(16,28,56,.55);opacity:0}
+#teinte{background:radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(8,14,34,.65) 100%),linear-gradient(rgba(10,18,44,.35),transparent 30%,transparent 55%,rgba(8,12,28,.88))}
+#sombre{background:rgba(9,15,34,.5);opacity:0}
 .maplibregl-marker{z-index:2}
-header{position:fixed;z-index:6;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 28px;font:600 14px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.08em}
-header a{color:#fff;text-decoration:none;white-space:nowrap}
-header a:hover{color:var(--or)}
-h1{font:inherit}
-.repere{display:flex;align-items:center;gap:12px;flex-direction:row-reverse;background:none;border:0;color:#fff;cursor:pointer;font:500 17px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;text-shadow:0 1px 8px #000;transition:opacity .4s}
-.repere i{width:24px;height:24px;border:1.5px solid var(--or);display:grid;place-items:center;font-style:normal;color:var(--or);background:rgba(16,26,48,.45)}
-.repere.actif i{background:var(--or);color:var(--nuit)}
-#photo{position:fixed;z-index:4;right:6vw;top:50%;width:min(44vw,620px);height:64vh;transform:translateY(-52%);pointer-events:none}
-#photo figure{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;opacity:0;transform:translateY(40px) scale(.97);transition:opacity .45s,transform .6s cubic-bezier(.2,.7,.2,1)}
-#photo figure.vu{opacity:1;transform:none}
-#photo img{max-width:100%;max-height:100%;border:1px solid rgba(242,184,48,.7);box-shadow:0 24px 70px rgba(0,0,0,.55);pointer-events:auto;cursor:zoom-in}
-#photo figure:not(.vu) img{pointer-events:none}
-#legende{position:fixed;z-index:5;left:50%;bottom:62px;transform:translateX(-50%);width:min(660px,calc(100vw - 40px));text-align:center;transition:opacity .35s;text-shadow:0 1px 10px #000}
-#texte{padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.35);margin-bottom:12px;text-wrap:balance}
-#etiquette{display:inline-block;background:rgba(255,255,255,.18);padding:4px 10px;font:600 12px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.1em}
-#barre{position:fixed;z-index:6;left:28px;right:28px;bottom:22px;height:2px;background:rgba(255,255,255,.2)}
+.repere{display:flex;align-items:center;gap:12px;flex-direction:row-reverse;background:none;border:0;color:var(--sel);cursor:pointer;font:500 16px var(--cond);text-transform:uppercase;letter-spacing:.14em;white-space:nowrap;text-shadow:0 1px 10px #000}
+.repere>*{opacity:var(--o,0)}
+.repere i{width:11px;height:11px;border:1.5px solid var(--or);transform:rotate(45deg)}
+.repere.actif i{background:var(--or);box-shadow:0 0 0 7px rgba(242,193,78,.18)}
+.arret{z-index:3;visibility:hidden;pointer-events:none}
+.titre{position:absolute;left:clamp(20px,7vw,120px);right:20px;bottom:clamp(110px,18vh,200px);max-width:900px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
+.titre h2{font:italic 300 clamp(46px,8.4vw,132px)/.98 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.mot{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .08em .12em 0;margin-bottom:-.06em}
+.mot>span{display:inline-block}
+.titre p{margin-top:18px;max-width:34ch;font-size:clamp(17px,1.7vw,22px)}
+.scene{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--nuit);overflow:hidden}
+.vue{position:relative;overflow:hidden}
+.vue img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;will-change:transform}
+.scene::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(8,12,28,.4),transparent 22%,transparent 62%,rgba(8,12,28,.8))}
+.cartel{position:absolute;z-index:1;left:clamp(20px,4vw,64px);right:20px;bottom:clamp(72px,11vh,110px);text-shadow:0 2px 18px rgba(0,0,0,.7)}
+.cartel b{display:block;font:italic 300 clamp(30px,4vw,60px)/1.05 var(--serif)}
+.cartel span{font:500 14px var(--cond);text-transform:uppercase;letter-spacing:.2em;color:var(--or)}
+#hero{z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:none;text-shadow:0 2px 40px rgba(0,0,0,.65)}
+#hero h1{font:300 clamp(62px,15vw,230px)/.9 var(--serif);letter-spacing:-.035em}
+#hero em{display:block;font:italic 300 clamp(24px,3.6vw,50px)/1.2 var(--serif);margin-top:10px}
+#hero p{font:500 14px var(--cond);text-transform:uppercase;letter-spacing:.28em;margin-top:30px;color:var(--or)}
+#fin{z-index:4;visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(8,13,30,.74)}
+#fin h2{font:italic 300 clamp(44px,8vw,120px)/1 var(--serif);max-width:12em}
+#fin div{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:44px}
+.bouton{font:600 14px var(--cond);text-transform:uppercase;letter-spacing:.2em;color:var(--sel);background:none;border:1px solid rgba(243,238,228,.45);padding:14px 24px;cursor:pointer;text-decoration:none;transition:background .25s,color .25s}
+.bouton:hover{background:var(--sel);color:var(--nuit)}
+header{position:fixed;z-index:8;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px clamp(16px,3vw,36px);font:600 13px/1.2 var(--cond);text-transform:uppercase;letter-spacing:.22em;text-shadow:0 1px 12px #000}
+header nav{display:flex;gap:clamp(14px,2.4vw,32px)}
+header a,header button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;text-decoration:none;cursor:pointer;text-shadow:inherit;white-space:nowrap}
+header a:hover,header button:hover,header button[aria-pressed=true]{color:var(--or)}
+:focus-visible{outline:2px solid var(--or);outline-offset:4px}
+#barre{position:fixed;z-index:8;left:clamp(16px,3vw,36px);right:clamp(16px,3vw,36px);bottom:max(26px,env(safe-area-inset-bottom));height:1px;background:rgba(243,238,228,.28)}
 #fait{position:absolute;inset:0;background:var(--or);transform-origin:left;transform:scaleX(0)}
-#barre button{position:absolute;top:-6px;width:14px;height:14px;margin-left:-7px;background:none;border:0;cursor:pointer}
-#barre button::after{content:'';display:block;width:6px;height:6px;margin:4px;background:#fff;transform:rotate(45deg)}
+#barre button{position:absolute;top:-11px;width:22px;height:22px;margin-left:-11px;background:none;border:0;cursor:pointer}
+#barre button::after{content:'';display:block;width:5px;height:5px;margin:auto;background:var(--sel);transform:rotate(45deg);transition:transform .3s}
+#barre button:hover::after{transform:rotate(45deg) scale(1.8)}
 #barre button.actif::after{background:var(--or)}
-#indice{position:fixed;z-index:6;right:28px;bottom:40px;font:600 12px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.14em;transition:opacity .4s}
-#zoom{position:fixed;inset:0;z-index:10;background:rgba(8,12,24,.95);border:0;cursor:zoom-out;display:grid;place-items:center;padding:3vmin}
-#zoom img{max-width:94vw;max-height:94vh}
-[hidden]{display:none!important}
-#piste{position:relative}
-#credit{position:fixed;z-index:6;left:28px;bottom:30px;font-size:10px;opacity:.55}
-@media(max-width:760px){
-  header{padding:16px}
-  #photo{left:16px;right:16px;width:auto;top:68px;height:52vh;transform:none}
-  #photo figure{justify-content:center}
-  #legende{bottom:52px;font-size:14px}
-  #barre{left:16px;right:16px}
-  #credit{left:16px;bottom:28px}
-  #indice{display:none}
-}
-@media(prefers-reduced-motion:reduce){#photo figure{transition:opacity .2s;transform:none}}
+#lieu{position:fixed;z-index:8;right:clamp(16px,3vw,36px);bottom:42px;font:500 13px var(--cond);text-transform:uppercase;letter-spacing:.2em;text-shadow:0 1px 10px #000;text-align:right}
+#credit{position:fixed;z-index:8;left:clamp(16px,3vw,36px);bottom:6px;font-size:10px;opacity:.5}
+#attente{position:fixed;inset:0;z-index:20;background:var(--nuit);display:grid;place-items:center;font:italic 300 26px var(--serif)}
+@media(max-width:700px){header{font-size:12px;letter-spacing:.14em}#lieu{display:none}#credit{font-size:9px;right:16px}}
 </style>
 </head>
 <body>
-<div id="map"></div>
-<div class="voile" id="teinte"></div>
-<div class="voile" id="sombre"></div>
-<header><h1>Fat bike<br>Charlevoix</h1><a href="index.html">Carte des marées</a></header>
-<div id="photo"></div>
-<div id="legende" aria-live="polite"><p id="texte"></p><span id="etiquette"></span></div>
+<div id="attente">La marée descend…</div>
+<div id="map" class="plein"></div>
+<div class="voile plein" id="teinte"></div>
+<div class="voile plein" id="sombre"></div>
+<div id="hero" class="plein">
+  <h1>Charlevoix</h1><em>à marée basse, en fat bike</em>
+  <p>De Baie-Saint-Paul à Baie-Sainte-Catherine · défile pour rouler</p>
+</div>
+<main id="arrets"></main>
+<section id="fin" class="plein">
+  <h2>Et la marée finit toujours par revenir.</h2>
+  <div><button class="bouton" id="revoir">Repartir du début</button><a class="bouton" href="index.html">Planifier une ride</a></div>
+</section>
+<header><span>Fat bike · Charlevoix</span><nav><button id="son" aria-pressed="false">Son des vagues</button><a href="index.html">Carte des marées</a></nav></header>
 <div id="barre"><div id="fait"></div></div>
-<div id="indice">Défile pour rouler ↓</div>
+<div id="lieu"></div>
 <div id="credit">Images : Esri, Maxar · Relief : Mapzen · Côte : © OpenStreetMap</div>
-<button id="zoom" hidden aria-label="Fermer la photo"><img alt=""></button>
 <div id="piste"></div>
 
 <script>
 const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+// [fichier, date, 1 si la photo est en paysage]
 const ARRETS = [
-  { nom: 'Baie-Saint-Paul', pt: [-70.505, 47.436], texte: 'Départ à Baie-Saint-Paul. Les dunes, le sable ridé par la marée et le large devant.', photos: [['20260715_203007', '15 juillet 2026'], ['20240602_231601', '2 juin 2024']] },
-  { nom: 'L’Isle-aux-Coudres', pt: [-70.425, 47.408], texte: 'Petit détour sur l’île : du sable blond et les montagnes de l’autre côté du chenal.', photos: [['20250603_212426', '3 juin 2025'], ['20250603_231314', '3 juin 2025']] },
+  { nom: 'Baie-Saint-Paul', pt: [-70.505, 47.436], texte: 'Le départ. Les dunes, le sable ridé par la marée et le large devant.', photos: [['20260715_203007', '15 juillet 2026'], ['20240602_231601', '2 juin 2024']] },
+  { nom: 'L’Isle-aux-Coudres', pt: [-70.425, 47.408], texte: 'Petit détour sur l’île : du sable blond et les montagnes de l’autre côté du chenal.', photos: [['20250603_231314', '3 juin 2025', 1], ['20250603_212426', '3 juin 2025']] },
   { nom: 'Saint-Joseph-de-la-Rive', pt: [-70.363, 47.456], texte: 'Rouler au pied des vieilles coques échouées.', photos: [['20240606_001318', '5 juin 2024']] },
-  { nom: 'Le tunnel des Éboulements', pt: [-70.31, 47.465], texte: 'À marée basse, on passe sous la falaise, juste devant le tunnel du train.', photos: [['20260709_220527', '9 juillet 2026'], ['20260709_220449', '9 juillet 2026'], ['20260709_221424', '9 juillet 2026'], ['20260709_231125', '9 juillet 2026']] },
+  { nom: 'Le tunnel des Éboulements', pt: [-70.31, 47.465], texte: 'À marée basse, on passe sous la falaise, juste devant le tunnel du train.', photos: [['20260709_221424', '9 juillet 2026', 1], ['20260709_220527', '9 juillet 2026'], ['20260709_220449', '9 juillet 2026'], ['20260709_231125', '9 juillet 2026']] },
   { nom: 'Cap-aux-Oies', pt: [-70.231, 47.495], texte: 'Les ruisseaux traversent l’estran. Le soir tombe, on continue.', photos: [['20260711_000329', '10 juillet 2026'], ['20250731_195854', '31 juillet 2025']] },
   { nom: 'Saint-Irénée', pt: [-70.204, 47.562], texte: 'La grande bouée rouge, puis la plage à perte de vue.', photos: [['20250731_201557', '31 juillet 2025'], ['20260717_212501', '17 juillet 2026'], ['20240605_004234', '4 juin 2024'], ['20240722_173329', '22 juillet 2024']] },
-  { nom: 'Pointe-au-Pic', pt: [-70.184, 47.59], texte: 'Galets, flaques et gros rochers : les pneus larges font le travail.', photos: [['20240604_231002', '4 juin 2024'], ['20250731_213804', '31 juillet 2025'], ['20240722_183929', '22 juillet 2024'], ['20260711_223212', '11 juillet 2026'], ['20260712_004346', '11 juillet 2026'], ['20260712_004840', '11 juillet 2026']] },
+  { nom: 'Pointe-au-Pic', pt: [-70.184, 47.59], texte: 'Galets, flaques et gros rochers : les pneus larges font le travail.', photos: [['20240604_231002', '4 juin 2024', 1], ['20240722_183929', '22 juillet 2024'], ['20260711_223212', '11 juillet 2026'], ['20260712_004840', '11 juillet 2026'], ['20250731_213804', '31 juillet 2025', 1], ['20260712_004346', '11 juillet 2026']] },
   { nom: 'La Malbaie', pt: [-70.149, 47.651], texte: 'Le quai, et la baie qui se vide.', photos: [['20250801_202548', '1er août 2025']] },
-  { nom: 'Baie-des-Rochers', pt: [-69.812, 47.954], texte: 'L’eau profonde entre deux caps boisés.', photos: [['20240606_202407', '6 juin 2024']] },
-  { nom: 'Baie-Sainte-Catherine', pt: [-69.718, 48.102], texte: 'Terminus au bout de Charlevoix, là où le Saguenay rejoint le fleuve.', photos: [['20240606_183124', '6 juin 2024'], ['20241004_163824', '4 octobre 2024'], ['20241004_165002', '4 octobre 2024'], ['20240606_190706', '6 juin 2024']] }
+  { nom: 'Baie-des-Rochers', pt: [-69.812, 47.954], texte: 'L’eau profonde entre deux caps boisés.', photos: [['20240606_202407', '6 juin 2024', 1]] },
+  { nom: 'Baie-Sainte-Catherine', pt: [-69.718, 48.102], texte: 'Le bout de Charlevoix, là où le Saguenay rejoint le fleuve.', photos: [['20240606_183124', '6 juin 2024', 1], ['20241004_163824', '4 octobre 2024'], ['20241004_165002', '4 octobre 2024'], ['20240606_190706', '6 juin 2024']] }
 ];
 
 // ---------- géométrie ----------
 const KX = 75000, KY = 111200;
 const dist = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const doux = t => t * t * (3 - 2 * t);
 let cote, cumul, total;
 function pointA(d) {
-  d = clamp(d, 0, total);
+  d = Math.min(total, Math.max(0, d));
   let a = 0, b = cumul.length - 1;
   while (b - a > 1) { const m = (a + b) >> 1; cumul[m] < d ? a = m : b = m; }
   const t = (d - cumul[a]) / (cumul[b] - cumul[a] || 1);
@@ -101,11 +116,11 @@ function pointA(d) {
 // moyenne glissante : la caméra ne suit pas chaque recoin de la côte
 function lisse(d, r) {
   let x = 0, y = 0;
-  for (let i = -8; i <= 8; i++) { const p = pointA(d + r * i / 8); x += p[0]; y += p[1]; }
-  return [x / 17, y / 17];
+  for (let i = -10; i <= 10; i++) { const p = pointA(d + r * i / 10); x += p[0]; y += p[1]; }
+  return [x / 21, y / 21];
 }
 function cap(d) {
-  const a = lisse(d - 3500, 2500), b = lisse(d + 5500, 2500);
+  const a = lisse(d - 3500, 3000), b = lisse(d + 5500, 3000);
   return Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) * 180 / Math.PI;
 }
 
@@ -113,116 +128,176 @@ function cap(d) {
 const BOUNDS = [-70.65, 47.26, -69.68, 48.15];
 const wayback = (id, bounds) => ({ type: 'raster', tiles: [`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${id}/{z}/{y}/{x}`], tileSize: 256, maxzoom: 18, bounds });
 const map = new maplibregl.Map({
-  container: 'map', interactive: false, attributionControl: false, center: [-70.5, 47.43], zoom: 12.6, pitch: 68, bearing: 50, maxPitch: 80,
+  container: 'map', interactive: false, attributionControl: false, center: [-70.5, 47.43], zoom: 12.4, pitch: 70, bearing: 50, maxPitch: 80, maxTileCacheSize: 600, fadeDuration: 150,
   style: {
     version: 8,
     sources: {
       hd: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 18 },
       net: wayback(37890, BOUNDS),
-      riviere: wayback(10, [-70.62, 47.26, -70.50, 47.36]),
-      oies: wayback(8249, [-70.27, 47.465, -70.19, 47.515]),
-      simeon: wayback(20443, [-69.92, 47.80, -69.83, 47.87]),
-      dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 14 }
+      dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13 }
     },
     layers: [
       { id: 'hd', type: 'raster', source: 'hd' },
-      { id: 'net', type: 'raster', source: 'net' },
-      ...['riviere', 'oies', 'simeon'].map(id => ({ id, type: 'raster', source: id, minzoom: 13 }))
+      { id: 'net', type: 'raster', source: 'net' }
     ],
-    terrain: { source: 'dem', exaggeration: 1.7 },
-    sky: { 'sky-color': '#2b3f66', 'horizon-color': '#8c9dbb', 'fog-color': '#56688c', 'fog-ground-blend': .6, 'horizon-fog-blend': .8, 'sky-horizon-blend': .7 }
+    terrain: { source: 'dem', exaggeration: 1.8 },
+    sky: { 'sky-color': '#1d2f5c', 'horizon-color': '#e6a97f', 'fog-color': '#6d7597', 'fog-ground-blend': .55, 'horizon-fog-blend': .7, 'sky-horizon-blend': .75 }
   }
 });
 
-// ---------- scénario : trajets et haltes, en hauteurs d'écran ----------
-let etapes = [], hauteur = 0, reperes = [];
-function scenario() {
-  let d = 0;
-  ARRETS.forEach(a => {
-    let k = 0; cote.forEach((p, i) => { if (dist(p, a.pt) < dist(cote[k], a.pt)) k = i; });
-    a.d = Math.max(d, cumul[k]);
-    if (a.d > d) { const len = .5 + (a.d - d) / 14000; etapes.push({ y: hauteur, len, de: d, a: a.d }); hauteur += len; }
-    const len = .5 + a.photos.length * .55;
-    etapes.push({ y: hauteur, len, de: a.d, a: a.d, arret: a }); a.y = hauteur; a.len = len; hauteur += len;
-    d = a.d;
-  });
-  $('#piste').style.height = `calc(${hauteur} * 100vh + 100vh)`;
-}
-const allerA = a => scrollTo({ top: (a.y + .45) * innerHeight, behavior: 'smooth' });
+// ---------- mise en scène ----------
+gsap.registerPlugin(ScrollTrigger);
+const calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const debout = innerWidth < innerHeight; // écran en portrait : une photo à la fois
+let lenis, tl, repere = [];
+const camera = { d: 0, f: 0, zoom: 0, cache: 0 };
 
-function decor() {
+// les photos verticales se partagent l'écran à trois ; les horizontales le prennent au complet
+function scenes(photos) {
+  if (debout) return photos.map(p => [p]);
+  const out = [], verticales = photos.filter(p => !p[2]);
+  while (verticales.length) out.push(verticales.splice(0, verticales.length === 4 ? 2 : 3));
+  const larges = photos.filter(p => p[2]).map(p => [p]);
+  return [...larges.slice(0, 1), ...out, ...larges.slice(1)];
+}
+
+function construire() {
   ARRETS.forEach((a, i) => {
-    const b = document.createElement('button'); b.className = 'repere';
-    b.innerHTML = `<i>+</i><span>${a.nom}</span>`; b.onclick = () => allerA(a);
-    // le carré marque l'endroit, le nom s'écrit à sa gauche
-    new maplibregl.Marker({ element: b, anchor: 'right', offset: [12, 0] }).setLngLat(a.pt).addTo(map);
-    const j = document.createElement('button'); j.title = a.nom; j.setAttribute('aria-label', a.nom); j.onclick = () => allerA(a);
-    j.style.left = (a.y + a.len / 2) / hauteur * 100 + '%'; $('#barre').append(j);
-    a.imgs = a.photos.map(([f, date]) => {
-      const fig = document.createElement('figure'), img = document.createElement('img');
-      img.dataset.src = `photos/${f}.webp`; img.alt = `Fat bike, ${a.nom}, ${date}`;
-      img.onclick = () => { $('#zoom img').src = img.src; $('#zoom img').alt = img.alt; $('#zoom').hidden = false; };
-      fig.append(img); $('#photo').append(fig); return { fig, img, date };
+    let k = 0; cote.forEach((p, j) => { if (dist(p, a.pt) < dist(cote[k], a.pt)) k = j; });
+    a.d = Math.max(cumul[k], i ? ARRETS[i - 1].d : 0);
+
+    a.bloc = el('section', 'arret plein');
+    const titre = el('div', 'titre'), h2 = el('h2');
+    h2.setAttribute('aria-label', a.nom);
+    a.nom.split(' ').forEach(m => { const w = el('span', 'mot'); w.setAttribute('aria-hidden', 'true'); w.append(el('span', '', m)); h2.append(w, ' '); });
+    titre.append(h2, el('p', '', a.texte)); a.bloc.append(titre);
+    a.scenes = scenes(a.photos).map(groupe => {
+      const s = el('div', 'scene'), c = el('div', 'cartel');
+      for (const [f, date] of groupe) {
+        const v = el('div', 'vue'), img = el('img'); img.dataset.src = `photos/${f}.webp`; img.alt = `Fat bike, ${a.nom}, ${date}`; img.decoding = 'async';
+        v.append(img); s.append(v);
+      }
+      c.append(el('b', '', a.nom), el('span', '', [...new Set(groupe.map(p => p[1]))].join(' · ')));
+      s.append(c); a.bloc.append(s); return s;
     });
-    reperes.push({ b, j, a });
+    $('#arrets').append(a.bloc);
+
+    const b = el('button', 'repere'); b.append(el('i'), el('span', '', a.nom)); b.onclick = () => allerA(a);
+    a.marque = new maplibregl.Marker({ element: b, anchor: 'right', offset: [6, 0] }).setLngLat(a.pt).addTo(map);
+    a.point = el('button'); a.point.setAttribute('aria-label', a.nom); a.point.title = a.nom; a.point.onclick = () => allerA(a); $('#barre').append(a.point);
   });
+
+  tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '#piste', start: 'top top', end: 'bottom bottom', scrub: true } });
+  const rideau = (de, a) => [{ clipPath: de }, { clipPath: a, ease: 'power3.inOut' }];
+
+  tl.to('#hero', { autoAlpha: 0, yPercent: -14, scale: 1.08, duration: 1, ease: 'power1.in' }, 0);
+  let t = 1, d = 0;
+  ARRETS.forEach(a => {
+    if (a.d > d) {
+      const long = .6 + (a.d - d) / 14000;
+      tl.to(camera, { d: a.d, duration: long, ease: 'power2.inOut' }, t);
+      tl.to(camera, { zoom: Math.min(1, (a.d - d) / 25000), duration: long / 2, ease: 'sine.inOut', yoyo: true, repeat: 1 }, t);
+      t += long; d = a.d;
+    }
+    a.debut = t;
+    const mots = a.bloc.querySelectorAll('.mot>span'), p = a.bloc.querySelector('.titre p'), titre = a.bloc.querySelector('.titre');
+    tl.set(a.bloc, { autoAlpha: 1 }, t);
+    tl.to(camera, { f: 1, duration: 1, ease: 'power2.inOut' }, t);
+    tl.fromTo(mots, { yPercent: 115 }, { yPercent: 0, duration: .5, stagger: .08, ease: 'power3.out' }, t + .1);
+    tl.fromTo(p, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: .45, ease: 'power2.out' }, t + .35);
+    a.arrivee = t + .9;
+    t += 1.35;
+
+    a.scenes.forEach((s, i) => {
+      tl.fromTo(s, ...rideau('inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 0%)'), t).set(s, {}, t);
+      const vues = s.querySelectorAll('.vue');
+      if (vues.length > 1) tl.fromTo(vues, { yPercent: j => 18 + j * 14 }, { yPercent: 0, duration: 1, ease: 'power3.out' }, t);
+      tl.fromTo(s.querySelectorAll('img'), { scale: calme ? 1 : 1.22 }, { scale: 1, duration: 2.1, ease: 'power1.out' }, t);
+      // sur un téléphone, une photo horizontale se parcourt de gauche à droite
+      if (debout && a.photos.length && s.querySelector('img').dataset.src && a.photos.find(p => s.querySelector('img').dataset.src.includes(p[0]))?.[2])
+        tl.fromTo(s.querySelector('img'), { objectPosition: '15% 60%' }, { objectPosition: '85% 60%', duration: 2.1 }, t);
+      tl.fromTo(s.querySelector('.cartel'), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'power2.out' }, t + .55);
+      if (!i) { tl.to(titre, { autoAlpha: 0, y: -60, duration: .5 }, t); tl.to(camera, { cache: 1, duration: .01 }, t + 1); }
+      t += 1.7;
+    });
+
+    tl.to(camera, { cache: 0, duration: .01 }, t);
+    tl.fromTo(a.bloc, ...rideau('inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'), t);
+    tl.to(camera, { f: 0, duration: .9, ease: 'power2.inOut' }, t);
+    t += 1;
+    tl.set(a.bloc, { autoAlpha: 0 }, t);
+    a.fin = t;
+  });
+  tl.fromTo('#fin', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, t);
+  tl.fromTo('#fin h2, #fin div', { y: 60 }, { y: 0, duration: 1, stagger: .2, ease: 'power3.out' }, t);
+  tl.to({}, { duration: .6 });
+
+  $('#piste').style.height = `${tl.duration() * 85 + 100}vh`;
+  ARRETS.forEach(a => a.point.style.left = (a.arrivee / tl.duration()) * 100 + '%');
+  ScrollTrigger.refresh();
 }
-$('#zoom').onclick = () => $('#zoom').hidden = true;
-addEventListener('keydown', e => { if (e.key === 'Escape') $('#zoom').hidden = true; });
 
-let y = null, montre = null, dernier = -1;
-function image() {
-  requestAnimationFrame(image);
-  const cible = clamp(scrollY / innerHeight, 0, hauteur - .001);
-  const vite = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  y = y === null || vite ? cible : y + (cible - y) * .09;
-  if (Math.abs(cible - y) < .0005) y = cible;
-  if (y === dernier) return;
-  dernier = y;
+const position = temps => { const s = tl.scrollTrigger; return s.start + temps / tl.duration() * (s.end - s.start); };
+function allerA(a) {
+  const y = position(a.arrivee);
+  lenis ? lenis.scrollTo(y, { duration: 2.4 }) : scrollTo(0, y);
+}
+$('#revoir').onclick = () => lenis ? lenis.scrollTo(0, { duration: 3.5 }) : scrollTo(0, 0);
 
-  const e = etapes.findLast(e => y >= e.y) || etapes[0];
-  const t = clamp((y - e.y) / e.len);
-  const d = e.de + (e.a - e.de) * doux(t);
-  // force de la halte : monte à l'arrivée, redescend au départ
-  const f = e.arret ? doux(clamp(Math.min(t, 1 - t) * e.len / .3)) : 0;
-  const voyage = e.arret ? 0 : Math.sin(Math.PI * t) * clamp((e.a - e.de) / 25000);
-  const etroit = innerWidth <= 760;
+let dernier = '';
+function rendre() {
+  const temps = tl.time();
+  $('#fait').style.transform = `scaleX(${tl.progress()})`;
+  const i = Math.max(0, ARRETS.findIndex(a => temps < a.fin));
+  // photos : chargées juste avant d'en avoir besoin
+  for (const a of [ARRETS[i], ARRETS[i + 1]]) a?.bloc.querySelectorAll('img:not([src])').forEach(img => img.src = img.dataset.src);
+  const dedans = temps >= ARRETS[i].debut && temps < ARRETS[i].fin;
+  $('#lieu').textContent = camera.cache ? '' : dedans ? ARRETS[i].nom : `Km ${Math.round(camera.d / 1000)} · vers ${ARRETS[i].nom}`;
+
+  const cle = [camera.d.toFixed(0), camera.f.toFixed(3), camera.zoom.toFixed(3), camera.cache > .5, temps < 1, temps >= ARRETS.at(-1).fin].join();
+  if (cle === dernier) return;
+  dernier = cle;
+  if (camera.cache > .5) return; // la carte est cachée par les photos : on ne la redessine pas
+
+  const { d, f, zoom } = camera;
   map.jumpTo({
-    center: lisse(d, 2500), bearing: cap(d) + f * 8, pitch: 68 - voyage * 8,
-    zoom: (etroit ? 12 : 12.7) - voyage * .9 + f * .35,
-    // pendant une halte, le paysage se décale pour laisser la place à la photo
-    padding: etroit ? { top: 0, left: 0, right: 0, bottom: 0 } : { top: innerHeight * .12, left: 0, bottom: 0, right: innerWidth * .34 * f }
+    center: lisse(d, 3000), bearing: cap(d) + f * 12, pitch: 67 - zoom * 9,
+    zoom: (debout ? 11.8 : 12.5) - zoom * 1.1 + f * .55,
+    padding: { top: innerHeight * .16, left: 0, right: 0, bottom: 0 }
   });
-
-  const part = d / total;
-  if (map.getLayer('trace')) map.setPaintProperty('trace', 'line-gradient', ['step', ['line-progress'], '#f2b830', Math.max(part, 1e-6), 'rgba(242,184,48,0)']);
-
-  const a = e.arret;
-  const n = a ? Math.min(a.imgs.length - 1, Math.floor(clamp((t * e.len - .15) / (e.len - .3), 0, .999) * a.imgs.length)) : 0;
-  const nouveau = a && f > .35 ? a.imgs[n] : null;
-  if (nouveau !== montre) {
-    montre?.fig.classList.remove('vu'); nouveau?.fig.classList.add('vu'); montre = nouveau;
-  }
-  // chargement anticipé des photos de la halte courante et de la suivante
-  const i = ARRETS.indexOf(a || ARRETS.find(s => s.d >= e.a) || ARRETS.at(-1));
-  for (const s of [ARRETS[i], ARRETS[i + 1]]) s?.imgs.forEach(({ img }) => { if (!img.src) img.src = img.dataset.src; });
-
-  const suivant = ARRETS.find(s => s.d >= e.a) || ARRETS.at(-1);
-  $('#texte').textContent = a ? a.texte : `Direction ${suivant.nom}`;
-  $('#etiquette').textContent = montre ? `${a.nom} · ${montre.date}` : `Km ${Math.round(d / 1000)} le long de la côte`;
-  $('#legende').style.opacity = a ? .15 + .85 * f : .85;
-  $('#sombre').style.opacity = f * .8;
-  $('#fait').style.transform = `scaleX(${y / hauteur})`;
-  $('#indice').style.opacity = y < .2 ? 1 : 0;
-  for (const r of reperes) {
-    const ecart = Math.abs(r.a.d - d);
-    const o = r.a === a ? 1 - f * .5 : clamp(1 - (ecart - 5000) / 12000) * (1 - f);
-    r.b.style.opacity = o; r.b.style.pointerEvents = o > .2 ? 'auto' : 'none';
-    r.b.classList.toggle('actif', r.a === a);
-    r.j.classList.toggle('actif', r.a.d <= d);
-  }
+  map.setPaintProperty('trace', 'line-gradient', ['step', ['line-progress'], '#f2c14e', Math.max(d / total, 1e-6), 'rgba(242,193,78,0)']);
+  map.setPaintProperty('lueur', 'line-gradient', ['step', ['line-progress'], '#f2c14e', Math.max(d / total, 1e-6), 'rgba(242,193,78,0)']);
+  $('#sombre').style.opacity = f * .6;
+  ARRETS.forEach((a, j) => {
+    const ecart = Math.abs(a.d - d), e = a.marque.getElement();
+    const o = temps < 1 || temps >= ARRETS.at(-1).fin || (dedans && j === i) ? 0 : Math.max(0, 1 - Math.max(0, ecart - 4000) / 12000) * (1 - f);
+    e.style.setProperty('--o', o); e.style.pointerEvents = o > .2 ? 'auto' : 'none';
+    a.point.classList.toggle('actif', a.d <= d + 1);
+  });
 }
 
+// ---------- son : un ressac synthétisé, sur demande ----------
+let audio;
+$('#son').onclick = () => {
+  if (!audio) {
+    audio = new AudioContext();
+    const n = audio.sampleRate * 4, buf = audio.createBuffer(1, n, audio.sampleRate), x = buf.getChannelData(0);
+    let v = 0; for (let i = 0; i < n; i++) { v = (v + .02 * (Math.random() * 2 - 1)) / 1.02; x[i] = v * 3; }
+    const src = audio.createBufferSource(); src.buffer = buf; src.loop = true;
+    const filtre = audio.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 700;
+    const vol = audio.createGain(); vol.gain.value = .3;
+    for (const [freq, cible, ampl] of [[.11, vol.gain, .2], [.08, filtre.frequency, 400]]) {
+      const lfo = audio.createOscillator(), g = audio.createGain(); lfo.frequency.value = freq; g.gain.value = ampl; lfo.connect(g).connect(cible); lfo.start();
+    }
+    src.connect(filtre).connect(vol).connect(audio.destination); src.start();
+  } else audio.state === 'running' ? audio.suspend() : audio.resume();
+  const actif = $('#son').getAttribute('aria-pressed') !== 'true';
+  $('#son').setAttribute('aria-pressed', actif);
+  if (actif) audio.resume();
+};
+
+// ---------- départ ----------
+history.scrollRestoration = 'manual';
 Promise.all([
   fetch('cote.json').then(r => r.json()),
   new Promise(ok => map.once('load', ok))
@@ -231,10 +306,24 @@ Promise.all([
   for (let i = 1; i < c.length; i++) cumul.push(cumul[i - 1] + dist(c[i], c[i - 1]));
   total = cumul.at(-1);
   map.addSource('cote', { type: 'geojson', lineMetrics: true, data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } } });
-  map.addLayer({ id: 'devant', type: 'line', source: 'cote', paint: { 'line-color': '#f2b830', 'line-width': 1.5, 'line-opacity': .6, 'line-dasharray': [3, 3] } });
-  map.addLayer({ id: 'trace', type: 'line', source: 'cote', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 3.5, 'line-gradient': ['step', ['line-progress'], '#f2b830', 1e-6, 'rgba(242,184,48,0)'] } });
-  scenario(); decor(); image();
-  addEventListener('resize', () => dernier = -1);
+  const vide = ['step', ['line-progress'], '#f2c14e', 1e-6, 'rgba(242,193,78,0)'];
+  map.addLayer({ id: 'devant', type: 'line', source: 'cote', paint: { 'line-color': '#f2c14e', 'line-width': 1.2, 'line-opacity': .55, 'line-dasharray': [2, 4] } });
+  map.addLayer({ id: 'lueur', type: 'line', source: 'cote', paint: { 'line-width': 16, 'line-blur': 14, 'line-opacity': .7, 'line-gradient': vide } });
+  map.addLayer({ id: 'trace', type: 'line', source: 'cote', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 3, 'line-gradient': vide } });
+
+  scrollTo(0, 0);
+  construire();
+  if (!calme) {
+    lenis = new Lenis({ lerp: .075, wheelMultiplier: .9 });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(s => lenis.raf(s * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  gsap.ticker.add(rendre);
+  gsap.to('#attente', { autoAlpha: 0, duration: 1.1, delay: .4 });
+  gsap.from('#hero > *', { y: 50, autoAlpha: 0, duration: 1.4, stagger: .18, delay: .7, ease: 'power3.out' });
+  // un changement d'orientation recompose les scènes
+  matchMedia('(orientation:portrait)').addEventListener('change', () => location.reload());
 });
 </script>
 </body>
